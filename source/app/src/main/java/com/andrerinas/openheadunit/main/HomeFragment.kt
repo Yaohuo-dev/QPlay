@@ -1046,9 +1046,10 @@ class HomeFragment : Fragment() {
         // 建网 Tab 只在 CarLink 无线档显示（USB 档、CarLife/CarPlay 下无意义）。
         v.findViewById<View>(R.id.carlink_wifi_tabs)?.visibility =
             if (carlink && !app.settings.usbLinkPreferred) View.VISIBLE else View.GONE
-        // 热点配置区跟随建网 Tab：有线档不显示。
+        // 热点配置区只在「车机热点」(ap) 档显示，WLAN 直连 (p2p) 不需要。
         v.findViewById<View>(R.id.carlink_hotspot_config)?.visibility =
-            if (carlink && !app.settings.usbLinkPreferred) View.VISIBLE else View.GONE
+            if (carlink && !app.settings.usbLinkPreferred &&
+                ApReusePrefs.transport(requireContext()) == "ap") View.VISIBLE else View.GONE
         v.findViewById<View>(R.id.block_resolution)?.visibility = if (carlink) View.VISIBLE else View.GONE
         v.findViewById<View>(R.id.block_fps)?.visibility = if (carlink) View.VISIBLE else View.GONE
         v.findViewById<View>(R.id.hotspot_notice)?.visibility = if (carlink) View.VISIBLE else View.GONE

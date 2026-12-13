@@ -85,6 +85,9 @@ class HiCarActivity : ComponentActivity() {
     private lateinit var addressButton: Button
     private lateinit var carHotspotCheck: CheckBox
     private lateinit var bandButton: Button
+    private lateinit var hotspotConfigLayout: LinearLayout
+    private lateinit var hotspotSsidInput: EditText
+    private lateinit var hotspotPwdInput: EditText
     private lateinit var action: Button
     private lateinit var wiredModeButton: Button
     private lateinit var wirelessModeButton: Button
@@ -296,6 +299,59 @@ class HiCarActivity : ComponentActivity() {
             setOnCheckedChangeListener { _, checked -> applyCarHotspotChoice(checked) }
         }
         overlay.addView(carHotspotCheck)
+
+        // 内联热点配置（选「车机自带热点」时显示，回车/失焦即保存）
+        hotspotConfigLayout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            visibility = View.GONE
+            setPadding(0, 12, 0, 0)
+        }
+        val ssidLabel = TextView(this).apply {
+            text = "热点名称"
+            textSize = 13f
+            setTextColor(Color.parseColor("#9E9E9E"))
+            setPadding(0, 0, 0, 4)
+        }
+        hotspotConfigLayout.addView(ssidLabel)
+        hotspotSsidInput = EditText(this).apply {
+            hint = "热点名称"
+            inputType = android.text.InputType.TYPE_CLASS_TEXT
+            setSingleLine()
+            setText(WirelessPreferences(this@HiCarActivity).carHotspotName)
+            setOnEditorActionListener { v, actionId, _ ->
+                if (actionId == android.view.inputmethod.EditorInfo.IME_ACTION_DONE ||
+                    actionId == android.view.inputmethod.EditorInfo.IME_ACTION_NEXT) {
+                    saveHotspotConfig(); true
+                } else false
+            }
+            onFocusChangeListener = View.OnFocusChangeListener { _, hasFocus ->
+                if (!hasFocus) saveHotspotConfig()
+            }
+        }
+        hotspotConfigLayout.addView(hotspotSsidInput)
+        val pwdLabel = TextView(this).apply {
+            text = "密码"
+            textSize = 13f
+            setTextColor(Color.parseColor("#9E9E9E"))
+            setPadding(0, 8, 0, 4)
+        }
+        hotspotConfigLayout.addView(pwdLabel)
+        hotspotPwdInput = EditText(this).apply {
+            hint = "密码"
+            inputType = android.text.InputType.TYPE_CLASS_TEXT
+            setSingleLine()
+            setText(WirelessPreferences(this@HiCarActivity).carHotspotPassword)
+            setOnEditorActionListener { v, actionId, _ ->
+                if (actionId == android.view.inputmethod.EditorInfo.IME_ACTION_DONE) {
+                    saveHotspotConfig(); true
+                } else false
+            }
+            onFocusChangeListener = View.OnFocusChangeListener { _, hasFocus ->
+                if (!hasFocus) saveHotspotConfig()
+            }
+        }
+        hotspotConfigLayout.addView(hotspotPwdInput)
+        overlay.addView(hotspotConfigLayout)
 
         // 有线 VPN 前置检查：QPlay 风格内嵌卡片，不再弹系统 ConfirmDialog。
         vpnCard = LinearLayout(this).apply {
@@ -680,10 +736,30 @@ class HiCarActivity : ComponentActivity() {
 
     private fun updateAddressButton() {
         val wireless = mode == Mode.WIRELESS
-        val known = BluetoothAddressPolicy.normalize(AppSettings(this).manualBluetoothAddress) != null
-        addressButton.visibility = if (wireless && !known) View.VISIBLE else View.GONE
+        // 无线模式下始终显示蓝牙地址按钮，方便用户查看/修改
+        addressButton.visibility = if (wireless) View.VISIBLE else View.GONE
         carHotspotCheck.visibility = if (wireless) View.VISIBLE else View.GONE
         refreshBandButton()
+        updateHotspotConfigVisibility()
+    }
+
+    private fun updateHotspotConfigVisibility() {
+        val show = mode == Mode.WIRELESS && WirelessPreferences(this).carHotspot
+        hotspotConfigLayout.visibility = if (show) View.VISIBLE else View.GONE
+    }
+
+    private fun saveHotspotConfig() {
+        val prefs = WirelessPreferences(this)
+        val ssid = hotspotSsidInput.text?.toString()?.trim().orEmpty()
+        val pwd = hotspotPwdInput.text?.toString()?.trim().orEmpty()
+        prefs.carHotspotName = ssid
+        prefs.carHotspotPassword = pwd
+        // 同步到 Settings（连接设置页同口径）
+        com.andrerinas.openheadunit.utils.Settings(this).apply {
+            hotspotSsid = ssid
+            hotspotPassword = pwd
+        }
+        if (mode == Mode.WIRELESS) hintText.text = wirelessHint()
     }
 
     private fun refreshBandButton() {
@@ -720,6 +796,7 @@ class HiCarActivity : ComponentActivity() {
         prefs.carHotspot = checked
         if (::hintText.isInitialized && mode == Mode.WIRELESS) hintText.text = wirelessHint()
         refreshBandButton()
+        updateHotspotConfigVisibility()
         if (wireless.state.value.active) {
             wireless.stop()
             startWireless()
