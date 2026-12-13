@@ -1109,7 +1109,7 @@
     <string name="hicar_qr_desc">HiCar 配對二維碼</string>
     <string name="hicar_open">打開 HiCar 投屏</string>
     <string name="hicar_hint_common">無線：手機先與車機藍牙配對，再用 HiCar 掃描投屏頁二維碼。有線：插上 USB 傳輸線。</string>
-    <string name="hicar_hint_car_hotspot">車機熱點：請先在車機設定裡打開熱點，名稱/密碼要與「連線設定 → 車機熱點」一致；手機需先與車機藍牙配對。</string>
+    <string name="hicar_hint_car_hotspot">車機熱點：請先在車機設定裡打開熱點，名稱/密碼要與下方填寫的一致；手機需先與車機藍牙配對。</string>
     <string name="hicar_need_bt">還沒有設定車機藍牙位址，請先填寫。</string>
     <string name="category_hicar">HiCar 連線</string>
     <string name="hicar_transport">連線方式</string>
@@ -1121,7 +1121,7 @@
     <string name="hicar_bt_invalid">位址格式不對，應為 AA:BB:CC:DD:EE:FF。</string>
     <string name="hicar_band_value_24">2.4G</string>
     <string name="hicar_band_value_5">5G</string>
-    <string name="hicar_hotspot_need_config">���ڡ��������� �� �����ȵ㡹������ȵ����ƺ�����</string>
+    <string name="hicar_hotspot_need_config">請先填寫熱點名稱和密碼（首頁 HiCar 頁籤或「連線設定 → 車載熱點」）。</string>
     <string name="device_info_ble_self_test">BLE 自檢</string>
     <string name="device_info_ble_self_test_started">自檢已啟動：約 3 秒與 11 秒後自動重新整理結果</string>
     <string name="hotspot_config_label">熱點名稱和密碼（需與系統熱點一致）</string>
@@ -1129,4 +1129,10 @@
     <string name="hotspot_password_hint">密碼</string>
     <string name="hicar_nav_stream">導航聲道</string>
     <string name="hicar_media_stream">音樂聲道</string>
+    <!-- HiCar 內聯設定（0.7.1）：藍牙位址 + 熱點名稱/密碼直接放在首頁 Tab。 -->
+    <string name="hicar_bt_label">車機藍牙位址</string>
+    <string name="hicar_bt_hint">AA:BB:CC:DD:EE:FF</string>
+    <string name="hicar_bt_inline_help">在車機「設定 → 關於本機 / 狀態資訊」裡查看；留空則用系統位址。</string>
+    <string name="hicar_hotspot_fill_inline">熱點名稱/密碼還沒填，請在下方直接填寫（也可在「連線設定 → 車載熱點」填）。</string>
+    <string name="hicar_hotspot_need_inline">請先在上方填寫車機熱點名稱和密碼，再開始連線。</string>
 </resources>

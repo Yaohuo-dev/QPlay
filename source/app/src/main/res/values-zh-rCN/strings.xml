@@ -1152,7 +1152,7 @@
     <string name="hicar_qr_desc">HiCar 配对二维码</string>
     <string name="hicar_open">打开 HiCar 投屏</string>
     <string name="hicar_hint_common">无线：手机先与车机蓝牙配对，再用 HiCar 扫描投屏页二维码。有线：插上 USB 数据线。</string>
-    <string name="hicar_hint_car_hotspot">车机热点：请先在车机设置里打开热点，名称/密码要与「连接设置 → 车载热点」一致；手机需先与车机蓝牙配对。</string>
+    <string name="hicar_hint_car_hotspot">车机热点：请先在车机设置里打开热点，名称/密码要与下方填写的一致；手机需先与车机蓝牙配对。</string>
     <string name="hicar_need_bt">还没有配置车机蓝牙地址，请先填写。</string>
     <string name="category_hicar">HiCar 连接</string>
     <string name="hicar_transport">连接方式</string>
@@ -1164,7 +1164,7 @@
     <string name="hicar_bt_invalid">地址格式不对，应为 AA:BB:CC:DD:EE:FF。</string>
     <string name="hicar_band_value_24">2.4G</string>
     <string name="hicar_band_value_5">5G</string>
-    <string name="hicar_hotspot_need_config">���ڡ��������� �� �����ȵ㡹������ȵ����ƺ�����</string>
+    <string name="hicar_hotspot_need_config">请先填写热点名称和密码（首页 HiCar 页签或「连接设置 → 车载热点」）。</string>
     <string name="device_info_ble_self_test">BLE 自检</string>
     <string name="device_info_ble_self_test_started">自检已启动：约 3 秒与 11 秒后自动刷新结果</string>
     <string name="hotspot_config_label">热点名称和密码（需与系统热点一致）</string>
@@ -1172,4 +1172,10 @@
     <string name="hotspot_password_hint">密码</string>
     <string name="hicar_nav_stream">导航声道</string>
     <string name="hicar_media_stream">音乐声道</string>
+    <!-- HiCar 内联配置（0.7.1 用户要求）：蓝牙地址 + 热点名称/密码直接放在首页 Tab。 -->
+    <string name="hicar_bt_label">车机蓝牙地址</string>
+    <string name="hicar_bt_hint">AA:BB:CC:DD:EE:FF</string>
+    <string name="hicar_bt_inline_help">在车机「设置 → 关于本机 / 状态信息」里查看；留空则用系统地址。</string>
+    <string name="hicar_hotspot_fill_inline">热点名称/密码还没填，请在下方直接填写（也可在「连接设置 → 车载热点」填）。</string>
+    <string name="hicar_hotspot_need_inline">请先在上方填写车机热点名称和密码，再开始连接。</string>
 </resources>

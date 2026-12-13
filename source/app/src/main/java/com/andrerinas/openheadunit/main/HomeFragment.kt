@@ -370,6 +370,7 @@ class HomeFragment : Fragment() {
         v.findViewById<View>(R.id.hint_text)?.visibility = View.GONE
         v.findViewById<View>(R.id.mode_hint)?.let { (it as TextView).text = getString(R.string.hicar_hint_common) }
         v.findViewById<View>(R.id.block_hicar)?.visibility = View.VISIBLE
+        updateGuideCard()
     }
 
     private fun highlightHiCarButton(on: Boolean) {
@@ -415,16 +416,21 @@ class HomeFragment : Fragment() {
             }
         }
         v.findViewById<MaterialButtonToggleGroup>(R.id.hicar_wifi_tabs)?.let { tabs ->
-            // 车机自带热点需要名称密码，没配过时不能假装选中它。
-            val hotspot = prefs.carHotspot && prefs.carHotspotSettings() != null
-            tabs.check(if (hotspot) R.id.hicar_wifi_hotspot else R.id.hicar_wifi_direct)
+            // 0.7.1：名称/密码已内联在本页，选「车机热点」不再要求先配好凭证。
+            tabs.check(if (prefs.carHotspot) R.id.hicar_wifi_hotspot else R.id.hicar_wifi_direct)
             tabs.addOnButtonCheckedListener { _, checkedId, isChecked ->
                 if (!isChecked) return@addOnButtonCheckedListener
                 val hotspot = checkedId == R.id.hicar_wifi_hotspot
                 if (hotspot && prefs.carHotspotSettings() == null) {
-                    Toast.makeText(requireContext(), "先在「连接设置 → 车载热点」里填好热点名称和密码", Toast.LENGTH_LONG).show()
-                    tabs.check(R.id.hicar_wifi_direct)
-                    return@addOnButtonCheckedListener
+                    // 先试从「连接设置 → 车载热点」同步一份；还没有就保持选中，
+                    // 提示用户直接在下方内联填写（不再强制弹回 WLAN 直连）。
+                    val settings = Settings(requireContext())
+                    if (settings.hotspotSsid.isNotEmpty() && settings.hotspotPassword.length >= 8) {
+                        prefs.carHotspotName = settings.hotspotSsid
+                        prefs.carHotspotPassword = settings.hotspotPassword
+                    } else {
+                        Toast.makeText(requireContext(), R.string.hicar_hotspot_fill_inline, Toast.LENGTH_LONG).show()
+                    }
                 }
                 // 互斥：WLAN 直连关掉车机热点，车机热点关掉直连。
                 prefs.carHotspot = hotspot
@@ -435,6 +441,7 @@ class HomeFragment : Fragment() {
             }
         }
         v.findViewById<Button>(R.id.hicar_open_button)?.setOnClickListener { toggleHiCar() }
+        setupHicarInlineConfig()
         startHiCarInlineWatch()
         refreshHicarOptions()
         refreshNativeHiCarWarning()
@@ -492,6 +499,10 @@ class HomeFragment : Fragment() {
         val wired = prefs.hicarWired
         v.findViewById<MaterialButtonToggleGroup>(R.id.hicar_link_tabs)?.visibility = View.VISIBLE
         v.findViewById<MaterialButtonToggleGroup>(R.id.hicar_wifi_tabs)?.visibility = if (wired) View.GONE else View.VISIBLE
+        // 内联配置区（0.7.1）：蓝牙地址只在无线档显示；热点名称/密码只在选「车机热点」时显示。
+        v.findViewById<View>(R.id.hicar_config)?.visibility = if (wired) View.GONE else View.VISIBLE
+        v.findViewById<View>(R.id.hicar_hotspot_config)?.visibility =
+            if (!wired && prefs.carHotspot) View.VISIBLE else View.GONE
         v.findViewById<View>(R.id.hicar_vpn_card)?.visibility = if (wired) View.VISIBLE else View.GONE
         if (wired) {
             // 2026-12-10 修正误报：VpnService.prepare() 对「有授权页但还没同意」也返回 intent，
@@ -507,28 +518,101 @@ class HomeFragment : Fragment() {
         }
         v.findViewById<TextView>(R.id.hicar_hint)?.text = when {
             wired -> "有线：用 USB 数据线把手机接到车机，首次连接手机上会弹出授权/连接码。"
-            prefs.carHotspot && prefs.carHotspotSettings() != null -> getString(R.string.hicar_hint_car_hotspot)
+            prefs.carHotspot -> getString(R.string.hicar_hint_car_hotspot)
             else -> "WLAN 直连：车机建 WiFi P2P 组给手机加入，不开热点；手机扫码后按提示连接。"
         }
     }
 
-    /** 勾选「车机自带热点」：名称/密码为空时从「连接设置 → 车载热点」拷一份。 */
-    private fun applyHicarCarHotspot(prefs: WirelessPreferences, checked: Boolean) {
-        if (checked) {
-            if (prefs.carHotspotName.isEmpty() || prefs.carHotspotPassword.isEmpty()) {
-                val settings = Settings(requireContext())
-                val name = settings.hotspotSsid
-                val password = settings.hotspotPassword
-                if (name.isNotEmpty() && password.length >= 8) {
-                    prefs.carHotspotName = name
-                    prefs.carHotspotPassword = password
-                } else {
-                    Toast.makeText(requireContext(), "先在「连接设置 → 车载热点」里填好热点名称和密码", Toast.LENGTH_LONG).show()
+    /**
+     * HiCar 内联配置（0.7.1 用户要求）：蓝牙地址、车机热点名称/密码直接放在首页 Tab，
+     * 位于「WLAN 直连 / 车机热点」与「开始连接」之间，与 CarLink 同口径 —— 不再进
+     * 「设置 → 连接设置 → HiCar 设置」。回车或失焦即保存；格式不对给明确原因，不静默吞掉。
+     */
+    private fun setupHicarInlineConfig() {
+        val v = view ?: return
+        val ctx = requireContext()
+        val prefs = WirelessPreferences(ctx)
+        val appSettings = AppSettings(ctx)
+
+        val btInput = v.findViewById<EditText>(R.id.hicar_bt_input)
+        // 预填：手填值优先，否则显示系统读到的地址（让用户看到当前生效的是哪个）。
+        val shownAddress = BluetoothAddressPolicy.normalize(appSettings.manualBluetoothAddress)
+            ?: BluetoothAddressPolicy.normalize(DeviceInfo.systemBluetoothAddress(ctx))
+        btInput.setText(shownAddress.orEmpty())
+        fun saveBt() {
+            val raw = btInput.text?.toString()?.trim().orEmpty()
+            if (raw.isEmpty()) {
+                // 清空 = 回落系统地址（系统读不到时，开始连接会再提示填写）。
+                if (appSettings.manualBluetoothAddress != null) {
+                    appSettings.manualBluetoothAddress = null
+                    Toast.makeText(ctx, "已清除，将使用系统蓝牙地址", Toast.LENGTH_SHORT).show()
                 }
+                return
             }
+            val normalized = BluetoothAddressPolicy.normalize(raw)
+            if (normalized == null) {
+                Toast.makeText(ctx, R.string.hicar_bt_invalid, Toast.LENGTH_LONG).show()
+                btInput.setText(appSettings.manualBluetoothAddress.orEmpty())
+                return
+            }
+            if (normalized == appSettings.manualBluetoothAddress) {
+                btInput.setText(normalized)
+                return
+            }
+            appSettings.manualBluetoothAddress = normalized
+            btInput.setText(normalized)
+            Toast.makeText(ctx, "已保存：$normalized", Toast.LENGTH_SHORT).show()
         }
-        prefs.carHotspot = checked
-        refreshHicarOptions()
+        btInput.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == EditorInfo.IME_ACTION_DONE || actionId == EditorInfo.IME_ACTION_NEXT) {
+                saveBt(); true
+            } else false
+        }
+        btInput.onFocusChangeListener = View.OnFocusChangeListener { _, hasFocus ->
+            if (!hasFocus) saveBt()
+        }
+
+        val ssidInput = v.findViewById<EditText>(R.id.hicar_hotspot_ssid)
+        val pwdInput = v.findViewById<EditText>(R.id.hicar_hotspot_password)
+        // 预填：HiCar 自己的凭证没填过时，从「连接设置 → 车载热点」同步（与 beginHiCarWireless 同源）。
+        var name = prefs.carHotspotName
+        var pwd = prefs.carHotspotPassword
+        if (name.isEmpty() || pwd.isEmpty()) {
+            val settings = Settings(ctx)
+            if (name.isEmpty()) name = settings.hotspotSsid
+            if (pwd.isEmpty()) pwd = settings.hotspotPassword
+        }
+        ssidInput.setText(name)
+        pwdInput.setText(pwd)
+        fun saveHotspot() {
+            val ssid = ssidInput.text?.toString()?.trim().orEmpty()
+            val password = pwdInput.text?.toString()?.trim().orEmpty()
+            if (ssid == prefs.carHotspotName && password == prefs.carHotspotPassword) return
+            prefs.carHotspotName = ssid
+            prefs.carHotspotPassword = password
+            // 同步到 Settings（连接设置页 / CarLink 内联配置同口径）。
+            Settings(ctx).apply {
+                hotspotSsid = ssid
+                hotspotPassword = password
+            }
+            Toast.makeText(ctx, "已保存", Toast.LENGTH_SHORT).show()
+        }
+        ssidInput.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == EditorInfo.IME_ACTION_DONE || actionId == EditorInfo.IME_ACTION_NEXT) {
+                saveHotspot(); true
+            } else false
+        }
+        pwdInput.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == EditorInfo.IME_ACTION_DONE) {
+                saveHotspot(); true
+            } else false
+        }
+        ssidInput.onFocusChangeListener = View.OnFocusChangeListener { _, hasFocus ->
+            if (!hasFocus) saveHotspot()
+        }
+        pwdInput.onFocusChangeListener = View.OnFocusChangeListener { _, hasFocus ->
+            if (!hasFocus) saveHotspot()
+        }
     }
 
     private fun editHicarBluetoothAddress() {
@@ -549,6 +633,8 @@ class HomeFragment : Fragment() {
                     Toast.makeText(ctx, "地址格式不对，应为 AA:BB:CC:DD:EE:FF", Toast.LENGTH_LONG).show()
                 } else {
                     settings.manualBluetoothAddress = normalized
+                    // 首页内联输入框同步刷新（0.7.1）。
+                    view?.findViewById<EditText>(R.id.hicar_bt_input)?.setText(normalized)
                     Toast.makeText(ctx, "已保存：$normalized", Toast.LENGTH_SHORT).show()
                 }
             }
@@ -728,6 +814,23 @@ class HomeFragment : Fragment() {
 
     private fun startHiCarWireless() {
         val ctx = requireContext()
+        val prefs = WirelessPreferences(ctx)
+        // 0.7.1：选了「车机热点」但名称/密码没填 —— 明确拒绝开始并指到内联输入框，
+        // 不静默回落 WLAN 直连（usesWifiDirect 会在凭证为空时悄悄改走 P2P）。
+        if (prefs.carHotspot) {
+            if (prefs.carHotspotName.isEmpty() || prefs.carHotspotPassword.isEmpty()) {
+                val settings = Settings(ctx)
+                if (settings.hotspotSsid.isNotEmpty() && settings.hotspotPassword.length >= 8) {
+                    prefs.carHotspotName = settings.hotspotSsid
+                    prefs.carHotspotPassword = settings.hotspotPassword
+                }
+            }
+            if (prefs.carHotspotSettings() == null) {
+                Toast.makeText(ctx, R.string.hicar_hotspot_need_inline, Toast.LENGTH_LONG).show()
+                view?.findViewById<EditText>(R.id.hicar_hotspot_ssid)?.requestFocus()
+                return
+            }
+        }
         val manual = AppSettings(ctx).manualBluetoothAddress
         val system = DeviceInfo.systemBluetoothAddress(ctx)
         if (BluetoothAddressPolicy.normalize(manual) == null && BluetoothAddressPolicy.normalize(system) == null) {
@@ -1060,6 +1163,41 @@ class HomeFragment : Fragment() {
         v.findViewById<View>(R.id.status_qr_row)?.visibility = View.VISIBLE
         v.findViewById<View>(R.id.hint_text)?.visibility = View.VISIBLE
         if (!carlink) v.findViewById<View>(R.id.pairing_code_block)?.visibility = View.GONE
+        updateGuideCard()
+    }
+
+    /**
+     * 手机连接指南按 Tab 区分（0.7.1 用户要求）：
+     * CarLink → OPPO / 小米；CarPlay → iPhone；HiCar → 华为 / 荣耀。
+     * 切模式 / 切 HiCar Tab 都会走到这里，指南不再永远是 CarLink 那三段。
+     */
+    private fun updateGuideCard() {
+        val v = view ?: return
+        val title = v.findViewById<TextView>(R.id.guide_title) ?: return
+        val line1 = v.findViewById<TextView>(R.id.guide_line1) ?: return
+        val line2 = v.findViewById<TextView>(R.id.guide_line2) ?: return
+        val line3 = v.findViewById<TextView>(R.id.guide_line3) ?: return
+        val base = getString(R.string.home_carlink_guide)
+        when {
+            hicarSelected -> {
+                title.text = "$base · HiCar"
+                line1.setText(R.string.home_hicar_huawei)
+                line2.setText(R.string.home_hicar_connect)
+                line3.setText(R.string.home_hicar_tip)
+            }
+            currentMode == ProjectionMode.CARPLAY -> {
+                title.text = "$base · CarPlay"
+                line1.setText(R.string.home_carplay_iphone)
+                line2.setText(R.string.home_carplay_wireless)
+                line3.setText(R.string.home_carplay_tip)
+            }
+            else -> {
+                title.text = "$base · CarLink"
+                line1.setText(R.string.home_carlink_oppo)
+                line2.setText(R.string.home_carlink_xiaomi)
+                line3.setText(R.string.home_carlink_all_android)
+            }
+        }
     }
 
     private fun highlightModeButton(mode: ProjectionMode) {

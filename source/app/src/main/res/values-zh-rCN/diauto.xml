@@ -20,6 +20,13 @@
     <string name="home_carlink_oppo">OPPO：只能使用「Wi-Fi 直连」模式。打开手机蓝牙 → 与车机配对 → 关闭车机热点 → 在 Car+ 中选择连接车机。</string>
     <string name="home_carlink_xiaomi">小米 CarWith：到手机「设置 → 连接与提示」打开 → 与车机蓝牙配对 → 关闭车机热点（使用 Wi-Fi 直连）→ 即可使用。</string>
     <string name="home_carlink_all_android">理论上所有安卓手机都可以连接本车机。</string>
+    <!-- 手机连接指南按模式区分（0.7.1 用户要求）：CarPlay→iPhone，HiCar→华为/荣耀。 -->
+    <string name="home_carplay_iphone">iPhone：无需安装任何 App。先在 iPhone「设置 → 蓝牙」与车机配对。</string>
+    <string name="home_carplay_wireless">无线：让 iPhone 连上车机热点（或 WLAN 直连），CarPlay 会自动发现车机；也可用 USB 数据线连接。</string>
+    <string name="home_carplay_tip">若没弹出，到 iPhone「设置 → 通用 → CarPlay」里查看可用车辆。</string>
+    <string name="home_hicar_huawei">华为 / 荣耀：在手机上打开 HiCar（设置 → 更多连接 → HiCar，或 HiCar 应用）。</string>
+    <string name="home_hicar_connect">无线：先与车机蓝牙配对 → 用 HiCar 扫描本页二维码（或输入连接码）。有线：USB 数据线直连。</string>
+    <string name="home_hicar_tip">HiCar 仅支持华为 / 荣耀手机；iPhone 请切到 CarPlay 页签。</string>
     <!-- 首页「软件更新检测升级」按钮（iCAR03，2026-11-28）：与设置页共用 UpdatePromptController。 -->
     <string name="home_update_check">更新检测</string>
     <!-- 投屏分辨率档（iCAR03，2026-11-17）：主页直接选，2K 档把协商画布等比放大到长边 2560（默认）。 -->

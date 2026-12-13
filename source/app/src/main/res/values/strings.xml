@@ -1208,7 +1208,7 @@
     <string name="hicar_qr_desc">HiCar pairing QR code</string>
     <string name="hicar_open">Open HiCar projection</string>
     <string name="hicar_hint_common">Wireless: scan the QR code on the projection page with the phone\'s HiCar. Wired: plug in a USB data cable.</string>
-    <string name="hicar_hint_car_hotspot">Car hotspot: turn the hotspot on in the car settings first (name and password must match Connection settings → Car hotspot), and pair the phone with the car Bluetooth.</string>
+    <string name="hicar_hint_car_hotspot">Car hotspot: turn the hotspot on in the car settings first; the name and password must match the fields below, and the phone must be paired with the car Bluetooth.</string>
     <string name="hicar_need_bt">The car Bluetooth address is not set yet. Fill it in before starting.</string>
     <string name="category_hicar">HiCar</string>
     <string name="hicar_transport">Connection method</string>
@@ -1220,7 +1220,7 @@
     <string name="hicar_bt_invalid">Invalid address; expected AA:BB:CC:DD:EE:FF.</string>
     <string name="hicar_band_value_24">2.4G</string>
     <string name="hicar_band_value_5">5G</string>
-    <string name="hicar_hotspot_need_config">���ڡ��������� �� �����ȵ㡹������ȵ����ƺ�����</string>
+    <string name="hicar_hotspot_need_config">Fill in the hotspot name and password first (HiCar tab on the home screen, or Connection settings → Car hotspot).</string>
     <!-- 悬浮球 -->
     <string name="floating_ball_title">悬浮球</string>
     <string name="floating_ball_description">半透明小球：单击回 QPlay，双击回桌面，可拖动。需「显示在其他应用上层」权限</string>
@@ -1243,4 +1243,10 @@
     <string name="hotspot_password_hint">Password</string>
     <string name="hicar_nav_stream">Navigation audio channel</string>
     <string name="hicar_media_stream">Music audio channel</string>
+    <!-- HiCar inline config on the home tab (0.7.1): BT address + hotspot name/password -->
+    <string name="hicar_bt_label">Car Bluetooth address</string>
+    <string name="hicar_bt_hint">AA:BB:CC:DD:EE:FF</string>
+    <string name="hicar_bt_inline_help">Find it under car Settings → About / Status; leave empty to use the system address.</string>
+    <string name="hicar_hotspot_fill_inline">Hotspot name/password not set yet. Fill them in below (or in Connection settings → Car hotspot).</string>
+    <string name="hicar_hotspot_need_inline">Fill in the car hotspot name and password above before starting.</string>
 </resources>

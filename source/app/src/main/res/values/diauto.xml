@@ -52,6 +52,13 @@
     <string name="home_carlink_oppo">OPPO: Wi-Fi Direct only. Turn on phone Bluetooth -> pair with the car -> turn the car hotspot OFF -> pick the car in Car+.</string>
     <string name="home_carlink_xiaomi">Xiaomi CarWith: enable it in Settings -> Connection &amp; sharing -> pair with the car over Bluetooth -> turn the car hotspot OFF (Wi-Fi Direct) -> connect.</string>
     <string name="home_carlink_all_android">In principle, any Android phone can connect to this head unit.</string>
+    <!-- Per-mode phone setup guide (0.7.1): CarPlay -> iPhone, HiCar -> Huawei/Honor. -->
+    <string name="home_carplay_iphone">iPhone: nothing to install. Pair the iPhone with the car under Settings → Bluetooth first.</string>
+    <string name="home_carplay_wireless">Wireless: join the car hotspot (or WLAN Direct) from the iPhone and CarPlay will discover the car; a USB cable also works.</string>
+    <string name="home_carplay_tip">If nothing shows up, check Settings → General → CarPlay on the iPhone.</string>
+    <string name="home_hicar_huawei">Huawei / Honor: open HiCar on the phone (Settings → More connections → HiCar, or the HiCar app).</string>
+    <string name="home_hicar_connect">Wireless: pair with the car Bluetooth first, then scan the QR code on this page with HiCar (or enter the connection code). Wired: plug in a USB cable.</string>
+    <string name="home_hicar_tip">HiCar works with Huawei / Honor phones only; for iPhone use the CarPlay tab.</string>
     <!-- 首页「软件更新检测升级」按钮（iCAR03，2026-11-28）：与设置页共用 UpdatePromptController。 -->
     <string name="home_update_check">Check for updates</string>
     <!-- 投屏分辨率档（iCAR03，2026-11-17）：主页直接选，2K 档把协商画布等比放大到长边 2560（默认）。 -->

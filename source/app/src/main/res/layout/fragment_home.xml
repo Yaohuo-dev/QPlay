@@ -600,6 +600,79 @@
                         android:textSize="16sp" />
                 </com.google.android.material.button.MaterialButtonToggleGroup>
 
+                <!-- HiCar 内联配置（0.7.1 用户要求）：蓝牙地址 + 车机热点名称/密码直接放在
+                     「WLAN 直连 / 车机热点」与「开始连接」之间，与 CarLink 同口径，不再进设置页。
+                     整块只在无线档显示；热点名称/密码只在选「车机热点」时显示。 -->
+                <LinearLayout
+                    android:id="@+id/hicar_config"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/hicar_bt_label"
+                        android:textColor="@color/da_muted"
+                        android:textSize="12sp" />
+
+                    <EditText
+                        android:id="@+id/hicar_bt_input"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:hint="@string/hicar_bt_hint"
+                        android:inputType="text"
+                        android:maxLines="1"
+                        android:singleLine="true" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="@string/hicar_bt_inline_help"
+                        android:textColor="@color/da_muted"
+                        android:textSize="11sp" />
+
+                    <LinearLayout
+                        android:id="@+id/hicar_hotspot_config"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:orientation="vertical"
+                        android:visibility="gone">
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/hotspot_config_label"
+                            android:textColor="@color/da_muted"
+                            android:textSize="12sp" />
+
+                        <EditText
+                            android:id="@+id/hicar_hotspot_ssid"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:hint="@string/hotspot_name_hint"
+                            android:inputType="text"
+                            android:maxLines="1"
+                            android:singleLine="true" />
+
+                        <EditText
+                            android:id="@+id/hicar_hotspot_password"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:hint="@string/hotspot_password_hint"
+                            android:inputType="text"
+                            android:maxLines="1"
+                            android:singleLine="true" />
+                    </LinearLayout>
+                </LinearLayout>
+
                 <!-- 有线 VPN 前置检查：QPlay 风格内嵌卡片，替代跳独立页面。 -->
                 <LinearLayout
                     android:id="@+id/hicar_vpn_card"
@@ -850,6 +923,7 @@
                 android:padding="20dp">
 
                 <TextView
+                    android:id="@+id/guide_title"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:letterSpacing="0.12"
@@ -858,6 +932,7 @@
                     android:textSize="12sp" />
 
                 <TextView
+                    android:id="@+id/guide_line1"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
@@ -867,6 +942,7 @@
                     android:textSize="14sp" />
 
                 <TextView
+                    android:id="@+id/guide_line2"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
@@ -876,6 +952,7 @@
                     android:textSize="14sp" />
 
                 <TextView
+                    android:id="@+id/guide_line3"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
