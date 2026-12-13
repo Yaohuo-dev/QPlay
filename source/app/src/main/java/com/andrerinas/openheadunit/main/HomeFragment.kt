@@ -44,6 +44,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.button.MaterialButtonToggleGroup
 import com.qplay.app.ApReusePrefs
 import com.qplay.hicar.AppSettings
+import com.qplay.hicar.AudioPreferences
 import com.qplay.hicar.BluetoothAddressPolicy
 import com.qplay.hicar.ConnectionService
 import com.qplay.hicar.ConnectionUiState
@@ -58,6 +59,7 @@ import com.qplay.hicar.wireless.WirelessPhase
 import com.qplay.hicar.wireless.WirelessService
 import com.qplay.hicar.wireless.WirelessUiState
 import io.github.gcbond.openhc.platform.net.VpnConsent
+import io.github.gcbond.openhc.platform.media.AudioStreamChoice
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.qrcode.QRCodeWriter
 import androidx.activity.result.contract.ActivityResultContracts
@@ -442,6 +444,27 @@ class HomeFragment : Fragment() {
         }
         v.findViewById<Button>(R.id.hicar_open_button)?.setOnClickListener { toggleHiCar() }
         setupHicarInlineConfig()
+        // 频段（0.7.2 从设置页搬来）：只在无线 + 车机热点档显示，随 hicar_hotspot_config 收展。
+        v.findViewById<MaterialButtonToggleGroup>(R.id.hicar_band_tabs)?.let { tabs ->
+            tabs.check(if (prefs.carHotspotFiveGhz) R.id.hicar_band_5 else R.id.hicar_band_24)
+            tabs.addOnButtonCheckedListener { _, checkedId, isChecked ->
+                if (!isChecked) return@addOnButtonCheckedListener
+                val five = checkedId == R.id.hicar_band_5
+                if (prefs.carHotspotFiveGhz == five) return@addOnButtonCheckedListener
+                prefs.carHotspotFiveGhz = five
+                AppLog.i("HomeFragment: HiCar 车机热点频段 → ${if (five) "5G" else "2.4G"}")
+                // 频段参与建网协商：会话在跑时先停掉，保证下次按新频段协商（同设置页口径）。
+                val app = requireActivity().application as? HiCarApp
+                val wasActive = app?.wireless?.state?.value?.active == true
+                if (wasActive) app?.wireless?.stop()
+                Toast.makeText(
+                    requireContext(),
+                    if (wasActive) "频段已切换，已停止当前连接，请重新连接" else "频段已切换，下次连接生效",
+                    Toast.LENGTH_SHORT,
+                ).show()
+            }
+        }
+        setupHicarAudioButtons()
         startHiCarInlineWatch()
         refreshHicarOptions()
         refreshNativeHiCarWarning()
@@ -613,6 +636,48 @@ class HomeFragment : Fragment() {
         pwdInput.onFocusChangeListener = View.OnFocusChangeListener { _, hasFocus ->
             if (!hasFocus) saveHotspot()
         }
+    }
+
+    /**
+     * 导航/音乐声道（0.7.2 从「设置 → 连接设置 → HiCar 设置」搬来）：
+     * 两颗按钮直接显示当前值，点开选自动或 1～20 号；保存即持久化，下次连接生效。
+     */
+    private fun setupHicarAudioButtons() {
+        val v = view ?: return
+        refreshHicarAudioLabels()
+        v.findViewById<Button>(R.id.hicar_nav_stream_button)?.setOnClickListener {
+            editHicarStreamChannel(isNavigation = true)
+        }
+        v.findViewById<Button>(R.id.hicar_media_stream_button)?.setOnClickListener {
+            editHicarStreamChannel(isNavigation = false)
+        }
+    }
+
+    private fun refreshHicarAudioLabels() {
+        val v = view ?: return
+        val prefs = AudioPreferences(requireContext())
+        v.findViewById<Button>(R.id.hicar_nav_stream_button)?.text =
+            getString(R.string.hicar_nav_stream) + "：" + AudioStreamChoice.label(prefs.navigationStream)
+        v.findViewById<Button>(R.id.hicar_media_stream_button)?.text =
+            getString(R.string.hicar_media_stream) + "：" + AudioStreamChoice.label(prefs.mediaStream)
+    }
+
+    /** 声道选择：自动或 1～20 号（车机厂商加的声道号，编号同 DiPlay）。 */
+    private fun editHicarStreamChannel(isNavigation: Boolean) {
+        val ctx = requireContext()
+        val prefs = AudioPreferences(ctx)
+        val current = if (isNavigation) prefs.navigationStream else prefs.mediaStream
+        val labels = (0..20).map { if (it == 0) "自动" else "$it 号" }
+        MaterialAlertDialogBuilder(ctx)
+            .setTitle(if (isNavigation) R.string.hicar_nav_stream else R.string.hicar_media_stream)
+            .setSingleChoiceItems(labels.toTypedArray(), current.coerceIn(0, 20)) { dialog, which ->
+                if (isNavigation) prefs.navigationStream = which else prefs.mediaStream = which
+                refreshHicarAudioLabels()
+                Toast.makeText(ctx, "已保存，下次连接生效", Toast.LENGTH_SHORT).show()
+                dialog.dismiss()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
     }
 
     private fun editHicarBluetoothAddress() {
