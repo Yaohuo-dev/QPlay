@@ -97,6 +97,7 @@ class ModeSettingsFragment : Fragment(R.layout.fragment_mode_settings) {
             onHiCarSettingChanged(root)
         }
         root.findViewById<View>(R.id.da_hicar_bt).setOnClickListener { editHiCarBluetoothAddress(root) }
+        bindHiCarStreamSettings(root)
         refreshHiCarSettings(root)
     }
 
@@ -111,6 +112,11 @@ class ModeSettingsFragment : Fragment(R.layout.fragment_mode_settings) {
         val address = AppSettings(requireContext()).manualBluetoothAddress
         root.findViewById<TextView>(R.id.da_hicar_bt_value).text =
             address?.takeIf { it.isNotBlank() } ?: getString(R.string.hicar_bt_not_set)
+        val audioPrefs = com.qplay.hicar.AudioPreferences(requireContext())
+        root.findViewById<TextView>(R.id.da_hicar_nav_stream_value).text =
+            io.github.gcbond.openhc.platform.media.AudioStreamChoice.label(audioPrefs.navigationStream)
+        root.findViewById<TextView>(R.id.da_hicar_media_stream_value).text =
+            io.github.gcbond.openhc.platform.media.AudioStreamChoice.label(audioPrefs.mediaStream)
     }
 
     /** 车机热点模式需要热点 SSID/密码：没配过就从「连接设置 → 车载热点」同步一份。 */
@@ -158,6 +164,44 @@ class ModeSettingsFragment : Fragment(R.layout.fragment_mode_settings) {
             }
             .setNegativeButton(android.R.string.cancel, null)
             .show()
+    }
+
+    /** 声道选择：自动或 1~20 号（车机厂商加的声道号，编号同 DiPlay）。 */
+    private fun editStreamChannel(
+        root: View,
+        current: Int,
+        onSave: (Int) -> Unit,
+    ) {
+        val labels = (0..20).map { if (it == 0) "自动" else "$it 号" }
+        val checked = labels.indexOf(if (current == 0) "自动" else "${current} 号").coerceAtLeast(0)
+        android.widget.ArrayAdapter(
+            requireContext(), android.R.layout.simple_list_item_single_choice, labels,
+        ).let { adapter ->
+            MaterialAlertDialogBuilder(requireContext(), R.style.DarkAlertDialog)
+                .setTitle(if (current == 0) "自动或 1~20 号" else "选择声道")
+                .setSingleChoiceItems(adapter, checked) { _, which ->
+                    onSave(which)
+                    refreshHiCarSettings(root)
+                }
+                .setNegativeButton(android.R.string.cancel, null)
+                .show()
+        }
+    }
+
+    /** 声道选择回调：保存到 AudioPreferences。 */
+    private fun bindHiCarStreamSettings(root: View) {
+        val prefs = com.qplay.hicar.AudioPreferences(requireContext())
+        root.findViewById<View>(R.id.da_hicar_nav_stream).setOnClickListener {
+            editStreamChannel(root, prefs.navigationStream) { value ->
+                prefs.navigationStream = value
+            }
+        }
+        root.findViewById<View>(R.id.da_hicar_media_stream).setOnClickListener {
+            editStreamChannel(root, prefs.mediaStream) { value ->
+                prefs.mediaStream = value
+            }
+        }
+        refreshHiCarSettings(root)
     }
 
     // --- CarLink 设置 ------------------------------------------------------

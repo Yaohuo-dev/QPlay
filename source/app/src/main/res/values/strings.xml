@@ -1241,4 +1241,6 @@
     <string name="hotspot_config_label">Hotspot name &amp; password (must match system hotspot)</string>
     <string name="hotspot_name_hint">SSID</string>
     <string name="hotspot_password_hint">Password</string>
+    <string name="hicar_nav_stream">Navigation audio channel</string>
+    <string name="hicar_media_stream">Music audio channel</string>
 </resources>

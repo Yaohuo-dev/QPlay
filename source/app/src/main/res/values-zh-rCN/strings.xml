@@ -1170,4 +1170,6 @@
     <string name="hotspot_config_label">热点名称和密码（需与系统热点一致）</string>
     <string name="hotspot_name_hint">热点名称</string>
     <string name="hotspot_password_hint">密码</string>
+    <string name="hicar_nav_stream">导航声道</string>
+    <string name="hicar_media_stream">音乐声道</string>
 </resources>

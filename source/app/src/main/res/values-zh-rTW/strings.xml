@@ -1127,4 +1127,6 @@
     <string name="hotspot_config_label">熱點名稱和密碼（需與系統熱點一致）</string>
     <string name="hotspot_name_hint">熱點名稱</string>
     <string name="hotspot_password_hint">密碼</string>
+    <string name="hicar_nav_stream">導航聲道</string>
+    <string name="hicar_media_stream">音樂聲道</string>
 </resources>
