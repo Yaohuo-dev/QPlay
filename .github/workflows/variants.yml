@@ -57,6 +57,17 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x source/gradlew
 
+      # HiCar 身份文件不进仓库（.gitignore），从 Actions secret 注入到 assets。
+      - name: Inject HiCar identity file
+        run: |
+          if [ -n "${{ secrets.QPLAY_IDENTITY }}" ]; then
+            mkdir -p source/app/src/main/assets
+            printf '%s' "${{ secrets.QPLAY_IDENTITY }}" > source/app/src/main/assets/openhc-identity.json
+            echo "identity file injected"
+          else
+            echo "WARNING: QPLAY_IDENTITY secret not set, HiCar will not work"
+          fi
+
       # 两次构建共用 outputs 目录：第二次 assemble 会清掉第一次的产物。
       # 所以每次构建完立刻复制到 staging，后续只从 staging 取。
       - name: Build low-end variant
