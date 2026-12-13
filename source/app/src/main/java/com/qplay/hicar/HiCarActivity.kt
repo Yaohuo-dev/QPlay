@@ -17,6 +17,7 @@ import android.hardware.usb.UsbManager
 import android.os.Bundle
 import android.os.SystemClock
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
@@ -478,6 +479,15 @@ class HiCarActivity : ComponentActivity() {
                 runOnUiThread { startWired() }
             }
         }
+    }
+
+    /**
+     * 通话声音在响时，车机音量键改成调通话音量（0.7.4 移植 OpenHC 0.3.8）。
+     * 投屏页是通话时的前台窗口，物理音量键只派给它，所以必须在这里拦；其余按键照旧。
+     */
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (CallVolumeKeyHandler.handle(this, event)) return true
+        return super.dispatchKeyEvent(event)
     }
 
     override fun onDestroy() {

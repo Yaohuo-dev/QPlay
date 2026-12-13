@@ -1116,7 +1116,10 @@ class MainActivity : BaseActivity() {
         
         // If the key was handled by our listener (e.g. in KeymapFragment), stop here
         if (handled) return true
-        
+
+        // 通话声音在响时，音量键改成调通话音量（0.7.4 移植 OpenHC 0.3.8）；其余情况照旧交还系统。
+        if (com.qplay.hicar.CallVolumeKeyHandler.handle(this, event)) return true
+
         // Otherwise continue with standard handling
         return super.dispatchKeyEvent(event)
     }
