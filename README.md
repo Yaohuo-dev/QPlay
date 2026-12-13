@@ -180,6 +180,7 @@ cd source
 参考与借用的开源项目：
 
 - Headunit Revived（andrerinas）——本 fork 的上游
+- OpenHC（GGBondLab，GPL-3.0）——HiCar 子系统移植来源
 - wheelplay（fython，GPL-3.0）——CarPlay / AirPlay 协议栈
 - DiPlay、xcertplay 5415——CarPlay / MFi 参考实现
 - BYDMate（AndyShaman）——比亚迪 HUD 参考
