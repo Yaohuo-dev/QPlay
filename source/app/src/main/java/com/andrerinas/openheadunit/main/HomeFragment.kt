@@ -52,6 +52,9 @@ import com.qplay.hicar.DeviceInfo
 import com.qplay.hicar.HiCarActivity
 import com.qplay.hicar.HiCarApp
 import com.qplay.hicar.Phase
+import com.qplay.hicar.WiredNetworkMode
+import com.qplay.hicar.WiredNetworkPreferences
+import com.qplay.hicar.WiredRoutePolicy
 import com.qplay.hicar.WirelessPreferences
 import com.qplay.hicar.wireless.WirelessNotice
 import com.qplay.hicar.wireless.WirelessPermissions
@@ -465,6 +468,7 @@ class HomeFragment : Fragment() {
             }
         }
         setupHicarAudioButtons()
+        setupHicarWiredNetButton()
         startHiCarInlineWatch()
         refreshHicarOptions()
         refreshNativeHiCarWarning()
@@ -527,15 +531,26 @@ class HomeFragment : Fragment() {
         v.findViewById<View>(R.id.hicar_hotspot_config)?.visibility =
             if (!wired && prefs.carHotspot) View.VISIBLE else View.GONE
         v.findViewById<View>(R.id.hicar_vpn_card)?.visibility = if (wired) View.VISIBLE else View.GONE
+        // 有线网络方式（0.7.3）：只在有线档显示。
+        v.findViewById<Button>(R.id.hicar_wired_net_button)?.visibility = if (wired) View.VISIBLE else View.GONE
         if (wired) {
+            refreshHicarWiredNetLabel()
+            val route = WiredRoutePolicy.decide(
+                WiredNetworkPreferences(requireContext()).mode,
+                VpnConsent.isGranted(requireContext()),
+            )
             // 2026-12-10 修正误报：VpnService.prepare() 对「有授权页但还没同意」也返回 intent，
             // 这是 NeedsUserConsent（正常，首次点开始会弹授权框），不是「没有授权页」。只有
             // Unavailable 才是真的没有。旧代码把两样都当成「组件被精简」，K20 Pro 上误报。
-            val message = when (val consent = VpnConsent.check(requireContext())) {
+            // 0.7.3：走用户态协议栈时根本不碰 VPN，上面那些提示不适用，直接说当前走哪条路。
+            val message = if (route.userStack) {
+                getString(R.string.hicar_wired_net_stack_hint)
+            } else when (val consent = VpnConsent.check(requireContext())) {
                 VpnConsent.Status.Granted -> "VPN 已授权，可直接用数据线连接。"
                 is VpnConsent.Status.NeedsUserConsent ->
                     "有线连接首次需要系统 VPN 授权。点「开始连接」后会弹出授权框，选允许即可。"
-                is VpnConsent.Status.Unavailable -> "这台车机没有可用的 VPN 授权页：${consent.reason}。请切到无线。"
+                is VpnConsent.Status.Unavailable ->
+                    "这台车机没有可用的 VPN 授权页：${consent.reason}。可把「有线网络方式」改成用户态协议栈（免 VPN），或切到无线。"
             }
             v.findViewById<TextView>(R.id.hicar_vpn_message)?.text = message
         }
@@ -674,6 +689,50 @@ class HomeFragment : Fragment() {
                 if (isNavigation) prefs.navigationStream = which else prefs.mediaStream = which
                 refreshHicarAudioLabels()
                 Toast.makeText(ctx, "已保存，下次连接生效", Toast.LENGTH_SHORT).show()
+                dialog.dismiss()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    /**
+     * 有线网络方式（0.7.3 移植 LinkeZhang/OpenHC 用户态协议栈，2026-12-13 用户要求）：
+     * 一颗按钮直接显示当前档，点开选自动 / 总是 TUN / 总是用户态协议栈；保存即持久化，下次连接生效。
+     * 用户态协议栈不需 VPN 授权，车机上常开代理（Clash 之类）时选它，两者不抢。
+     */
+    private fun setupHicarWiredNetButton() {
+        val v = view ?: return
+        refreshHicarWiredNetLabel()
+        v.findViewById<Button>(R.id.hicar_wired_net_button)?.setOnClickListener { editHicarWiredNetMode() }
+    }
+
+    private fun refreshHicarWiredNetLabel() {
+        val v = view ?: return
+        val mode = WiredNetworkPreferences(requireContext()).mode
+        v.findViewById<Button>(R.id.hicar_wired_net_button)?.text =
+            getString(R.string.hicar_wired_net_title) + "：" + getString(hicarWiredNetLabel(mode))
+    }
+
+    private fun hicarWiredNetLabel(mode: WiredNetworkMode): Int = when (mode) {
+        WiredNetworkMode.AUTO -> R.string.hicar_wired_net_auto
+        WiredNetworkMode.TUN -> R.string.hicar_wired_net_tun
+        WiredNetworkMode.USER_STACK -> R.string.hicar_wired_net_stack
+    }
+
+    private fun editHicarWiredNetMode() {
+        val ctx = requireContext()
+        val prefs = WiredNetworkPreferences(ctx)
+        val modes = WiredNetworkMode.entries
+        val labels = modes.map { getString(hicarWiredNetLabel(it)) }.toTypedArray()
+        MaterialAlertDialogBuilder(ctx)
+            .setTitle(R.string.hicar_wired_net_title)
+            .setMessage(R.string.hicar_wired_net_desc)
+            .setSingleChoiceItems(labels, modes.indexOf(prefs.mode)) { dialog, which ->
+                prefs.mode = modes[which]
+                refreshHicarWiredNetLabel()
+                refreshHicarOptions()
+                AppLog.i("HomeFragment: HiCar 有线网络方式 → ${prefs.mode}")
+                Toast.makeText(ctx, R.string.hicar_wired_net_saved, Toast.LENGTH_SHORT).show()
                 dialog.dismiss()
             }
             .setNegativeButton(android.R.string.cancel, null)

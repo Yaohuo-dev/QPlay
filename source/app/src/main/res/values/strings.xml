@@ -1234,7 +1234,7 @@
     <string name="projection_swipe_to_desktop_off">投屏下滑将先回 QPlay</string>
     <string name="hicar_wifi_direct">WLAN 直连</string>
     <string name="hicar_wifi_hotspot">车机热点</string>
-    <string name="hicar_vpn_title">有线连接需要 VPN 授权</string>
+    <string name="hicar_vpn_title">有线连接的网络方式</string>
     <string name="hicar_vpn_message">这台车机缺少 VPN 授权页，有线连接用不了；请切到无线连接</string>
     <string name="device_info_ble_self_test">BLE self-test</string>
     <string name="device_info_ble_self_test_started">Self-test started; report refreshes in ~3 s and ~11 s</string>
@@ -1249,4 +1249,12 @@
     <string name="hicar_bt_inline_help">Find it under car Settings → About / Status; leave empty to use the system address.</string>
     <string name="hicar_hotspot_fill_inline">Hotspot name/password not set yet. Fill them in below (or in Connection settings → Car hotspot).</string>
     <string name="hicar_hotspot_need_inline">Fill in the car hotspot name and password above before starting.</string>
+    <!-- Wired network mode (0.7.3): user-space TCP/IP stack ported from LinkeZhang/OpenHC, no VPN consent needed -->
+    <string name="hicar_wired_net_title">Wired network mode</string>
+    <string name="hicar_wired_net_auto">Auto</string>
+    <string name="hicar_wired_net_tun">Always TUN</string>
+    <string name="hicar_wired_net_stack">User-space stack</string>
+    <string name="hicar_wired_net_desc">Auto: use TUN when VPN consent is granted, otherwise fall back to the user-space stack.\nAlways TUN: kernel forwarding, lower overhead; reports \"consent required\" when not granted, never falls back silently.\nUser-space stack: no VPN consent at all, so it coexists with proxy/VPN apps on the head unit; pure Kotlin TCP/IP, so throughput and CPU cost are worse than TUN.\nTakes effect on the next connection.</string>
+    <string name="hicar_wired_net_saved">Saved; takes effect on the next connection</string>
+    <string name="hicar_wired_net_stack_hint">Using the user-space stack: no VPN consent needed, and it does not conflict with proxy apps on the head unit. Just plug in the USB cable.</string>
 </resources>

@@ -744,6 +744,19 @@
                         android:textSize="14sp" />
                 </LinearLayout>
 
+                <!-- 有线网络方式（0.7.3 移植 OpenHC 用户态协议栈）：自动 / 总是 TUN / 总是用户态协议栈。
+                     只在有线档显示；用户态协议栈不需 VPN 授权，车机上有代理类 VPN 应用时选它不抢。 -->
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/hicar_wired_net_button"
+                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="10dp"
+                    android:maxLines="1"
+                    android:textAllCaps="false"
+                    android:textSize="14sp"
+                    android:visibility="gone" />
+
                 <!-- 有线 VPN 前置检查：QPlay 风格内嵌卡片，替代跳独立页面。 -->
                 <LinearLayout
                     android:id="@+id/hicar_vpn_card"

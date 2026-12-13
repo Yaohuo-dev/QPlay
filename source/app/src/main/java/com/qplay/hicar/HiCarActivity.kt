@@ -367,7 +367,7 @@ class HiCarActivity : ComponentActivity() {
         }
         vpnCard.addView(
             TextView(this).apply {
-                text = "有线连接需要 VPN 授权"
+                text = "TUN 方式需要 VPN 授权"
                 textSize = 18f
                 setTextColor(ContextCompat.getColor(context, com.andrerinas.openheadunit.R.color.brand_teal))
                 gravity = Gravity.CENTER
@@ -380,6 +380,21 @@ class HiCarActivity : ComponentActivity() {
             setPadding(0, 18, 0, 0)
         }
         vpnCard.addView(vpnCardMessage)
+        // 2026-12-13 移植 OpenHC 用户态协议栈：授权页缺失时给一条不需授权的路，不再只能改用无线。
+        vpnCard.addView(
+            Button(this).apply {
+                text = "改用免 VPN 方式连接"
+                setOnClickListener {
+                    WiredNetworkPreferences(this@HiCarActivity).mode = WiredNetworkMode.USER_STACK
+                    hideVpnCard()
+                    startWired()
+                }
+            },
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+            ).apply { topMargin = 32; gravity = Gravity.CENTER_HORIZONTAL },
+        )
         vpnCard.addView(
             Button(this).apply {
                 text = "切到无线（热点）"
@@ -570,8 +585,14 @@ class HiCarActivity : ComponentActivity() {
      *
      * 这里允许 NeedsUserConsent 继续建连：ConnectionController.beginAttempt() 会截获并
      * 发 VpnConsentRequired 提示，届时由 [startWired] 走系统授权页。
+     *
+     * 2026-12-13：走用户态协议栈（[WiredRoute.userStack]）时根本不需要 VPN，以上限制全部不适用。
      */
     private fun wiredVpnUsable(): Boolean = VpnConsent.check(this) !is VpnConsent.Status.Unavailable
+
+    /** 这次有线走哪条路：设置 + VPN 授权一起决定，和 [ConnectionController.beginAttempt] 同一个函数。 */
+    private fun wiredRoute(): WiredRoute =
+        WiredRoutePolicy.decide(WiredNetworkPreferences(this).mode, VpnConsent.isGranted(this))
 
     private fun showVpnCard(reason: String) {
         vpnCardMessage.text = reason
@@ -590,12 +611,17 @@ class HiCarActivity : ComponentActivity() {
 
     /** 进入有线模式/插线自动开始时调用；返回 true 表示可以继续建连。 */
     private fun prepareWired(): Boolean {
+        // 用户态协议栈档完全不碰 VPN：没有授权页也能有线（2026-12-13 移植 OpenHC 用户态协议栈）。
+        if (wiredRoute().userStack) {
+            hideVpnCard()
+            return true
+        }
         // VPN 授权是持久的：拿到一次之后 check 一直返回 Granted，不会反复打扰。
         if (wiredVpnUsable()) {
             hideVpnCard()
             return true
         }
-        showVpnCard("这台车机没有可用的 VPN 授权页，USB 数据线连接用不了。请改用「无线（热点）」——手机扫码连接，不需 VPN 授权。")
+        showVpnCard("这台车机没有可用的 VPN 授权页，TUN 方式用不了。可点「改用免 VPN 方式连接」（用户态协议栈，不需授权），或切到「无线（热点）」扫码连接。")
         return false
     }
 
@@ -607,10 +633,15 @@ class HiCarActivity : ComponentActivity() {
 
     private fun startWired() {
         if (!prepareWired()) return
+        // 用户态协议栈：不查授权、不弹系统页，直接建连。
+        if (wiredRoute().userStack) {
+            beginWired()
+            return
+        }
         when (val consent = VpnConsent.check(this)) {
             VpnConsent.Status.Granted -> beginWired()
             is VpnConsent.Status.NeedsUserConsent -> vpnConsentLauncher.launch(consent.intent)
-            is VpnConsent.Status.Unavailable -> showVpnCard("这台车机没有可用的 VPN 授权页：${consent.reason}")
+            is VpnConsent.Status.Unavailable -> showVpnCard("这台车机没有可用的 VPN 授权页：${consent.reason}。可点「改用免 VPN 方式连接」，不需授权。")
         }
     }
 
@@ -923,8 +954,8 @@ class HiCarActivity : ComponentActivity() {
     private fun wiredNoticeText(notice: Notice): String = when (notice) {
         Notice.IdentityMissing -> "缺少 HiCar 身份文件（identity），无法连接"
         is Notice.IdentityInvalid -> "身份文件不可用：${notice.reason}"
-        Notice.VpnConsentRequired -> "需要允许 QPlay 使用 VPN 才能有线连接"
-        is Notice.VpnUnavailable -> "VPN 不可用：${notice.reason}"
+        Notice.VpnConsentRequired -> "需要允许 QPlay 使用 VPN 才能走 TUN；也可在首页把「有线网络方式」改成用户态协议栈（免 VPN）"
+        is Notice.VpnUnavailable -> "VPN 不可用：${notice.reason}（可改用用户态协议栈，免 VPN）"
         is Notice.TrustStoreCorrupt -> "配对记录损坏：${notice.reason}"
         is Notice.TrustStoreUnavailable -> "配对记录不可用：${notice.reason}"
         is Notice.StartFailed -> "启动失败：${notice.reason}"

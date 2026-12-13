@@ -1135,4 +1135,12 @@
     <string name="hicar_bt_inline_help">在車機「設定 → 關於本機 / 狀態資訊」裡查看；留空則用系統位址。</string>
     <string name="hicar_hotspot_fill_inline">熱點名稱/密碼還沒填，請在下方直接填寫（也可在「連線設定 → 車載熱點」填）。</string>
     <string name="hicar_hotspot_need_inline">請先在上方填寫車機熱點名稱和密碼，再開始連線。</string>
+    <!-- 有線網路方式（0.7.3 移植 LinkeZhang/OpenHC 使用者態協議棧）：免 VPN 授權的有線檔。 -->
+    <string name="hicar_wired_net_title">有線網路方式</string>
+    <string name="hicar_wired_net_auto">自動</string>
+    <string name="hicar_wired_net_tun">總是 TUN</string>
+    <string name="hicar_wired_net_stack">使用者態協議棧</string>
+    <string name="hicar_wired_net_desc">自動：有 VPN 授權走 TUN，沒有就降級到使用者態協議棧。\n總是 TUN：核心轉送，開銷小、吞吐高；沒授權時明確報「需要授權」，不悄悄降級。\n使用者態協議棧：完全不碰 VPN，車機上常開代理（Clash 之類）時選它，兩者不搶；純 Kotlin 跑 TCP/IP，吞吐和 CPU 佔用不如核心轉送。\n下次連線生效。</string>
+    <string name="hicar_wired_net_saved">已儲存，下次連線生效</string>
+    <string name="hicar_wired_net_stack_hint">目前走使用者態協議棧：不需要 VPN 授權，也不和車機上的代理應用搶，插上線即可連線。</string>
 </resources>
