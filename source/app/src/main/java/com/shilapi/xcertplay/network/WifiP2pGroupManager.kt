@@ -68,9 +68,6 @@ class WifiP2pGroupManager(
     private var startAttempt: StartAttempt? = null
 
     override fun start(timeoutMillis: Long): WirelessHotspotInfo {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
-            throw IOException("Wi-Fi P2P credentials require Android 10 (API 29) or newer")
-        }
         check(Looper.myLooper() != Looper.getMainLooper()) {
             "WifiP2pGroupManager.start must not run on the main thread"
         }
@@ -148,7 +145,13 @@ class WifiP2pGroupManager(
                 request = { selection ->
                     ensureStartActive(attempt)
                     if (remainingNanos(deadlineNanos) == 0L) throw IOException("Wi-Fi Direct startup timed out")
-                    val config = if (selection.mode == P2pCreationMode.SYSTEM_DEFAULT) null else {
+                    // API < 29: WifiP2pConfig.Builder 不存在，走 2 参数 createGroup（系统生成凭据）。
+                    // API >= 29: 用 Builder 自定义 SSID/密码。
+                    val config: WifiP2pConfig? = if (selection.mode == P2pCreationMode.SYSTEM_DEFAULT ||
+                        Build.VERSION.SDK_INT < Build.VERSION_CODES.Q
+                    ) {
+                        null
+                    } else {
                         val builder = WifiP2pConfig.Builder()
                             .setNetworkName(credentials.ssid)
                             .setPassphrase(credentials.passphrase)
@@ -164,12 +167,15 @@ class WifiP2pGroupManager(
                         attempt.request = request
                     }
                     diagnostic("Wi-Fi P2P create mode=${selection.mode} frequencyMHz=${selection.frequencyMHz ?: "auto"}")
-                    // The API 29 overload with null config uses system-generated credentials
-                    // without requesting a persistent group, unlike the older two-argument API.
                     val usingRemembered = preferred?.request == selection
                     if (usingRemembered) synchronized(stateLock) { rememberedAttempt = preferred }
                     try {
-                        p2pManager.createGroup(p2pChannel, config, createActionListener(attempt, request))
+                        if (config != null) {
+                            p2pManager.createGroup(p2pChannel, config, createActionListener(attempt, request))
+                        } else {
+                            // API < 29 或 SYSTEM_DEFAULT：2 参数版本，系统生成凭据
+                            p2pManager.createGroup(p2pChannel, createActionListener(attempt, request))
+                        }
                         awaitGroupCreated(attempt, request, deadlineNanos, timeoutMillis)
                     } catch (failure: P2pCreateRejected) {
                         if (usingRemembered && failure.reason == WifiP2pManager.ERROR && preferred != null) {

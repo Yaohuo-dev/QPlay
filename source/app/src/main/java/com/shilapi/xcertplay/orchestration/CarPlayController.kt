@@ -1751,18 +1751,6 @@ class CarPlayController(
             type.equals("disable-bluetooth", ignoreCase = true)
 
     private fun startWirelessHotspot(generation: Int): WirelessHotspotInfo {
-        // CarPlay 无线依赖 Wi-Fi Direct（P2P），P2P 凭据 API 需要 Android 10+。
-        // API < 29 上 LocalOnlyHotspot 回退不兼容 CarPlay 发现协议（iPhone 找不到车机），
-        // 反复重试会反复创建/销毁热点导致 WiFi 驱动过载 → 车机卡死重启。
-        // 直接报明确错误，不进重试循环。
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q &&
-            config.wirelessHotspotMode == WirelessHotspotMode.WIFI_P2P
-        ) {
-            throw WirelessStartupException(
-                WirelessStartupFailure.HOTSPOT_CONFIGURATION,
-                "CarPlay 无线需要 Android 10+ 的 Wi-Fi Direct，当前系统版本不支持",
-            )
-        }
         val hotspotMode = config.wirelessHotspotMode
         if (hotspotMode == WirelessHotspotMode.MANUAL &&
             com.shilapi.xcertplay.network.CarHotspotStatus.isEnabled(appContext) == false
