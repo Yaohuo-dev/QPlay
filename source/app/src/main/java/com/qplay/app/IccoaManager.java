@@ -931,6 +931,30 @@ public class IccoaManager {
     }
 
     /**
+     * 停掉 SDK 每 120 秒自动刷新连接码的定时器（UCarConnectProxy.mRefreshAdvertiseTimer）。
+     * 低配机（1.3GHz 32 位）上手机从 BLE 广播读到码 A → 用户输入 → 写入 GATT 时 SDK 已换新码 B
+     * → 验证失败 → 无限刷新。配对期间码应固定住。
+     */
+    private void stopPinCodeRefreshTimer() {
+        if (adapter == null) return;
+        try {
+            java.lang.reflect.Field proxyField = UCarAdapter.class.getDeclaredField("mConnectProxy");
+            proxyField.setAccessible(true);
+            Object proxy = proxyField.get(adapter);
+            if (proxy == null) return;
+            java.lang.reflect.Field timerField = proxy.getClass().getDeclaredField("mRefreshAdvertiseTimer");
+            timerField.setAccessible(true);
+            Object timer = timerField.get(proxy);
+            if (timer instanceof java.util.Timer) {
+                ((java.util.Timer) timer).cancel();
+                log("★ 已停掉 SDK 连接码刷新定时器（配对期间码固定）");
+            }
+        } catch (Throwable t) {
+            log("! 停连接码定时器失败（不影响配对）: " + t);
+        }
+    }
+
+    /**
      * 协商自救计时器。
      *
      * <p>手机一旦开始握手（收到任意 {@code onConnectingProgress}），看门狗就不再重播 ——
@@ -2986,6 +3010,9 @@ public class IccoaManager {
             if (progress >= 10 && !sessionActive) {
                 // 手机已经找到我们、正在握手：让看门狗避开，并启动 90 秒自救计时。
                 negotiating = true;
+                // ★ 停掉 SDK 每 120 秒自动刷新连接码的定时器（低配机上手机输入旧码时
+                //   SDK 已换新码 → 验证失败 → 无限刷新）。手机连上后码应固定住。
+                stopPinCodeRefreshTimer();
                 // ★ G8 抢跑（必须同步执行，createSoftAp 紧随其后）：覆写 ShareLinkService
                 //   下发三值 + 注入 WifiApService，令 SDK 复用判定命中原生通知路径。
                 apReuse.preemptOnPhoneInfo();
