@@ -27,7 +27,7 @@ jobs:
       - name: Checkout tag
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+          ref: ${{ github.event_name == 'workflow_dispatch' && 'master' || github.ref_name }}
           # third_party/openhc 是 submodule，构建依赖它的 :platform 等模块，必须递归拉取。
           submodules: recursive
 
@@ -57,15 +57,18 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x source/gradlew
 
-      # HiCar 身份文件不进仓库（.gitignore），从 Actions secret 注入到 assets。
+      # HiCar 身份文件已入库（0.7.7 起纳入 git），优先用仓库里的那份；
+      # 仅当仓库里没有时才回退到 Actions secret（兼容旧的 gitignore 流程）。
       - name: Inject HiCar identity file
         run: |
-          if [ -n "${{ secrets.QPLAY_IDENTITY }}" ]; then
+          if [ -f source/app/src/main/assets/openhc-identity.json ]; then
+            echo "identity file already in repo, using it"
+          elif [ -n "${{ secrets.QPLAY_IDENTITY }}" ]; then
             mkdir -p source/app/src/main/assets
             printf '%s' "${{ secrets.QPLAY_IDENTITY }}" > source/app/src/main/assets/openhc-identity.json
-            echo "identity file injected"
+            echo "identity file injected from secret"
           else
-            echo "WARNING: QPLAY_IDENTITY secret not set, HiCar will not work"
+            echo "WARNING: no identity file and QPLAY_IDENTITY secret not set, HiCar will not work"
           fi
 
       # 两次构建共用 outputs 目录：第二次 assemble 会清掉第一次的产物。
