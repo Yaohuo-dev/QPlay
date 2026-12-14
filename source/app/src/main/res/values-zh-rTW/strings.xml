@@ -1127,6 +1127,15 @@
     <string name="hotspot_config_label">熱點名稱和密碼（需與系統熱點一致）</string>
     <string name="hotspot_name_hint">熱點名稱</string>
     <string name="hotspot_password_hint">密碼</string>
+    <string name="carlink_band_saved">車機熱點頻段已改為 %1$s，下次連接生效</string>
+    <string name="steering_wheel_page_title">方向盤按鍵與映射</string>
+    <string name="steering_wheel_page_desc">方控轉發開關、CAN 鍵值與按鍵映射都在這一頁。</string>
+    <string name="can_key_section">CAN 方控鍵值（僅奇瑞車機）</string>
+    <string name="can_sniff_none">最近偵聽：本次啟動還沒收到方控鍵</string>
+    <string name="can_sniff_value">最近偵聽到的 CAN 鍵值：%1$d</string>
+    <string name="can_sniff_hint">投屏成功後按方向盤鍵，上面會顯示鍵值，照著填進對應功能即可（立即生效）。非奇瑞車機沒有 CAN 服務，請用下方按鍵映射：點功能後按下方向盤鍵即完成指派。</string>
+    <string name="can_key_saved">已儲存，立即生效</string>
+    <string name="can_key_invalid">請填 0–65535 的整數（0 = 不接管）</string>
     <string name="hicar_nav_stream">導航聲道</string>
     <string name="hicar_media_stream">音樂聲道</string>
     <!-- HiCar 內聯設定（0.7.1）：藍牙位址 + 熱點名稱/密碼直接放在首頁 Tab。 -->

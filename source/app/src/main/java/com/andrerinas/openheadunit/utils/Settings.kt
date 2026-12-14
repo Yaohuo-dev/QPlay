@@ -830,6 +830,29 @@ class Settings(private val context: Context) {
         set(value) { prefs.edit().putBoolean("steering-wheel-media-keys", value).apply() }
 
     /**
+     * CAN 方控键值（2026-12-13 用户要求开放填写）。
+     *
+     * 注意这是**奇瑞 CAN 语义的键码，不是 Android KeyEvent 键码**：CAN 163 是「上一首」，
+     * 而 Android 的 163 恰好是 KEYCODE_MEDIA_NEXT，直接透传会左右反掉，所以必须显式映射。
+     * 默认值是 iCAR03 实车实测（2026-11-16）。其它奇瑞车型若键码不同，可在
+     * 「方向盘按键」页按侦听到的值改；非奇瑞车机没有 com.chery.virtualcarservice，
+     * 这条路绑不上，应改用该页的 Android 键码映射（按下即捕获）。
+     *
+     * 填 0 表示该功能不接管（收到对应键值只记日志、不转发）。
+     */
+    var canKeyPrevious: Int
+        get() = prefs.getInt("can-key-previous", 163)
+        set(value) { prefs.edit().putInt("can-key-previous", value).apply() }
+
+    var canKeyNext: Int
+        get() = prefs.getInt("can-key-next", 165)
+        set(value) { prefs.edit().putInt("can-key-next", value).apply() }
+
+    var canKeyPlayPause: Int
+        get() = prefs.getInt("can-key-play-pause", 28)
+        set(value) { prefs.edit().putInt("can-key-play-pause", value).apply() }
+
+    /**
      * IccoaManager 的低端车机偏好文件（`mi_auto_lowend`）。投屏帧率/HEVC 由 SDK 初始化
      * （buildConfig）读取，故意与主 settings 分家：SDK 在 Application 早期初始化，
      * 届时可能还没有任何 UI 去触碰主 prefs。

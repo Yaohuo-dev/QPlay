@@ -1241,6 +1241,15 @@
     <string name="hotspot_config_label">Hotspot name &amp; password (must match system hotspot)</string>
     <string name="hotspot_name_hint">SSID</string>
     <string name="hotspot_password_hint">Password</string>
+    <string name="carlink_band_saved">Head-unit hotspot band set to %1$s; applies on next connection</string>
+    <string name="steering_wheel_page_title">Steering wheel keys and mapping</string>
+    <string name="steering_wheel_page_desc">Forwarding toggle, CAN key codes and key mapping, all on one page.</string>
+    <string name="can_key_section">CAN wheel key codes (Chery head units only)</string>
+    <string name="can_sniff_none">Last sniff: no wheel key received since launch</string>
+    <string name="can_sniff_value">Last sniffed CAN key code: %1$d</string>
+    <string name="can_sniff_hint">Once projection is connected, press a wheel key and its code shows above; type it into the matching function (applies immediately). Non-Chery head units have no CAN service, so use the key mapping below: tap a function, then press the wheel key to assign.</string>
+    <string name="can_key_saved">Saved, applies immediately</string>
+    <string name="can_key_invalid">Enter a whole number 0–65535 (0 = do not handle)</string>
     <string name="hicar_nav_stream">Navigation audio channel</string>
     <string name="hicar_media_stream">Music audio channel</string>
     <!-- HiCar inline config on the home tab (0.7.1): BT address + hotspot name/password -->

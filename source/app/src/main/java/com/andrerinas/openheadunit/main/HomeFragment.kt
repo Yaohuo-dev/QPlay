@@ -1543,6 +1543,21 @@ class HomeFragment : Fragment() {
         // 初始可见性：按当前 transport 决定
         val isAp = ApReusePrefs.transport(requireContext()) == "ap"
         hotspotConfig.visibility = if (isAp) View.VISIBLE else View.GONE
+        // 车机热点频段（2026-12-13 用户要求：像 HiCar 那样在热点配置下直接给 2.4G/5G）。
+        // 读写的就是全局 ask-five-ghz，与 IccoaFiveGhzGate 建网时同一个值 —— 不另存一份，
+        // 免得首页和全局设置各说一套。频段在建组时才读，所以是下次连接生效，这里明说。
+        view.findViewById<com.google.android.material.button.MaterialButtonToggleGroup>(R.id.carlink_band_tabs)?.let { tabs ->
+            tabs.check(if (app.settings.askFiveGhz) R.id.carlink_band_5 else R.id.carlink_band_24)
+            tabs.addOnButtonCheckedListener { _, checkedId, isChecked ->
+                if (!isChecked) return@addOnButtonCheckedListener
+                val want5g = checkedId == R.id.carlink_band_5
+                if (want5g == app.settings.askFiveGhz) return@addOnButtonCheckedListener
+                app.settings.askFiveGhz = want5g
+                val band = getString(if (want5g) R.string.hicar_band_value_5 else R.string.hicar_band_value_24)
+                AppLog.i("Home: CarLink 车机热点频段 → $band（下次连接生效）")
+                Toast.makeText(requireContext(), getString(R.string.carlink_band_saved, band), Toast.LENGTH_SHORT).show()
+            }
+        }
         // 分辨率档（iCAR03，2026-11-17）：改档需重连生效。
         view.findViewById<com.google.android.material.button.MaterialButtonToggleGroup>(R.id.cast_resolution_tabs)?.let { tabs ->
             tabs.check(if (app.settings.castResolution == 1) R.id.cast_resolution_1080 else R.id.cast_resolution_2k)

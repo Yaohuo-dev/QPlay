@@ -357,6 +357,43 @@
                         android:inputType="text"
                         android:maxLines="1"
                         android:singleLine="true" />
+
+                    <!-- 2026-12-13 用户要求：像 HiCar 那样，在车机热点下直接给 2.4G/5G 切换，
+                         不必绕去全局设置。存的就是全局 ask-five-ghz 那个开关（同一份偏好），
+                         与 IccoaFiveGhzGate 建网时读的是同一个值，不存在两处各说一套。 -->
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="@string/hicar_band_title"
+                        android:textColor="?attr/colorOnSurface"
+                        android:textSize="13sp" />
+
+                    <com.google.android.material.button.MaterialButtonToggleGroup
+                        android:id="@+id/carlink_band_tabs"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        app:cornerRadius="16dp"
+                        app:selectionRequired="true"
+                        app:singleSelection="true">
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/carlink_band_24"
+                            style="@style/Widget.Material3.Button.OutlinedButton"
+                            android:layout_width="0dp"
+                            android:layout_height="48dp"
+                            android:layout_weight="1"
+                            android:text="@string/hicar_band_value_24" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/carlink_band_5"
+                            style="@style/Widget.Material3.Button.OutlinedButton"
+                            android:layout_width="0dp"
+                            android:layout_height="48dp"
+                            android:layout_weight="1"
+                            android:text="@string/hicar_band_value_5" />
+                    </com.google.android.material.button.MaterialButtonToggleGroup>
                 </LinearLayout>
             </LinearLayout>
 

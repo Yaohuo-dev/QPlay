@@ -1170,6 +1170,15 @@
     <string name="hotspot_config_label">热点名称和密码（需与系统热点一致）</string>
     <string name="hotspot_name_hint">热点名称</string>
     <string name="hotspot_password_hint">密码</string>
+    <string name="carlink_band_saved">车机热点频段已改为 %1$s，下次连接生效</string>
+    <string name="steering_wheel_page_title">方向盘按键与映射</string>
+    <string name="steering_wheel_page_desc">方控转发开关、CAN 键值与按键映射都在这一页。</string>
+    <string name="can_key_section">CAN 方控键值（仅奇瑞车机）</string>
+    <string name="can_sniff_none">最近侦听：本次启动还没收到方控键</string>
+    <string name="can_sniff_value">最近侦听到的 CAN 键值：%1$d</string>
+    <string name="can_sniff_hint">投屏成功后按方向盘键，上面会显示键值，照着填进对应功能即可（立即生效）。非奇瑞车机没有 CAN 服务，请用下方按键映射：点功能后按下方向盘键即完成指派。</string>
+    <string name="can_key_saved">已保存，立即生效</string>
+    <string name="can_key_invalid">请填 0–65535 的整数（0 = 不接管）</string>
     <string name="hicar_nav_stream">导航声道</string>
     <string name="hicar_media_stream">音乐声道</string>
     <!-- HiCar 内联配置（0.7.1 用户要求）：蓝牙地址 + 热点名称/密码直接放在首页 Tab。 -->

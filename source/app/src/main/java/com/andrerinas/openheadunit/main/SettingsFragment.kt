@@ -34,7 +34,6 @@ import com.andrerinas.openheadunit.decoder.DeviceMemoryProfile
 import com.andrerinas.openheadunit.main.settings.SettingItem
 import com.andrerinas.openheadunit.main.settings.SettingsAdapter
 import com.andrerinas.openheadunit.utils.AppLog
-import com.andrerinas.openheadunit.utils.AppPermissions
 import com.andrerinas.openheadunit.utils.AppThemeManager
 import com.andrerinas.openheadunit.utils.Settings
 import com.andrerinas.openheadunit.utils.LocaleHelper
@@ -48,8 +47,6 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import androidx.activity.result.contract.ActivityResultContracts
 import android.content.pm.PackageManager
 import com.andrerinas.openheadunit.utils.BluetoothHelper
-import com.qplay.app.update.UpdateChecker
-import com.qplay.app.update.UpdatePromptController
 import androidx.lifecycle.lifecycleScope
 import java.io.File
 import kotlinx.coroutines.CancellationException
@@ -83,8 +80,7 @@ class SettingsFragment : Fragment() {
     private val basicSettingIds = setOf(
         "staticBSSID", "appLanguage", "autoStartSettings", "autoConnectSettings", "resolution",
         "dpiPixelDensity", "viewMode", "screenOrientation", "fpsLimit", "musicViaBluetooth", "enableAudioSink", "micSettings", "audioVolumeOffsets",
-        "steeringWheelKeys",
-        "keymap", "checkUpdate", "deviceInfo", "floatingBall", "about"
+        "keymap"
     )
 
     // Local state to hold changes before saving
@@ -115,13 +111,11 @@ class SettingsFragment : Fragment() {
     private var pendingMediaKeyRouting: MediaKeyRoutingPolicy.Mode? = null
 
     // iCAR03 定制项的待存值（保存前先挂在 pending 上，与其他设置同一套改动检测）
-    private var pendingSteeringWheelKeys: Boolean? = null
     private var pendingCastFps: Int? = null
     private var pendingCastHevc: Boolean? = null
     private var pendingAudioLatencyMultiplier: Int? = null
     private var pendingShowFpsCounter: Boolean? = null
     private var pendingShowToastMessages: Boolean? = null
-    private var pendingFloatingBall: Boolean? = null
     private var pendingScreenOrientation: Settings.ScreenOrientation? = null
     private var pendingAppLanguage: String? = null
     private var pendingFakeSpeed: Boolean? = null
@@ -157,18 +151,8 @@ class SettingsFragment : Fragment() {
     private val RESET_ITEM_ID = 1002
     private var pendingStorageAction: (() -> Unit)? = null
 
-
-    private val overlayPermissionLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-        val wanted = pendingFloatingBall
-        if (wanted == true && AppPermissions.isOverlayGranted(requireContext())) {
-            com.qplay.app.floating.FloatingBallService.start(requireContext())
-            Toast.makeText(requireContext(), R.string.floating_ball_enabled, Toast.LENGTH_SHORT).show()
-        } else if (wanted == true) {
-            pendingFloatingBall = false
-            updateSettingsList()
-            Toast.makeText(requireContext(), R.string.floating_ball_permission_required, Toast.LENGTH_LONG).show()
-        }
-    }
+    // 悬浮球的权限回跳 launcher 已随「悬浮球」项一起移到设置根页（DriveSettingsFragment），
+    // 这里不再重复一份（2026-12-13 用户要求去重）。
 
     private val storagePermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted ->
         val action = pendingStorageAction
@@ -219,7 +203,6 @@ class SettingsFragment : Fragment() {
         pendingClusterMapTrigger = settings.clusterMapTrigger
         pendingShowNavigationNotifications = settings.showNavigationNotifications
         pendingSyncMediaSessionAaMetadata = settings.syncMediaSessionWithAaMetadata
-        pendingSteeringWheelKeys = settings.steeringWheelMediaKeys
         pendingCastFps = settings.castFps
         pendingCastHevc = settings.castHevc
         pendingResolution = settings.resolutionId
@@ -245,8 +228,6 @@ class SettingsFragment : Fragment() {
         pendingAudioLatencyMultiplier = settings.audioLatencyMultiplier
         pendingShowFpsCounter = settings.showFpsCounter
         pendingShowToastMessages = settings.showToastMessages
-        pendingFloatingBall = settings.floatingBallEnabled
-        pendingFloatingBall = settings.floatingBallEnabled
         pendingScreenOrientation = settings.screenOrientation
         pendingAppLanguage = settings.appLanguage
 
@@ -329,7 +310,6 @@ class SettingsFragment : Fragment() {
         pendingClusterMapTrigger = settings.clusterMapTrigger
         pendingShowNavigationNotifications = settings.showNavigationNotifications
         pendingSyncMediaSessionAaMetadata = settings.syncMediaSessionWithAaMetadata
-        pendingSteeringWheelKeys = settings.steeringWheelMediaKeys
         pendingCastFps = settings.castFps
         pendingCastHevc = settings.castHevc
         pendingResolution = settings.resolutionId
@@ -353,7 +333,6 @@ class SettingsFragment : Fragment() {
         pendingAudioLatencyMultiplier = settings.audioLatencyMultiplier
         pendingShowFpsCounter = settings.showFpsCounter
         pendingShowToastMessages = settings.showToastMessages
-        pendingFloatingBall = settings.floatingBallEnabled
         pendingScreenOrientation = settings.screenOrientation
         pendingAppLanguage = settings.appLanguage
         pendingStretchToFill = settings.stretchToFill
@@ -452,20 +431,11 @@ class SettingsFragment : Fragment() {
         pendingMediaKeyRouting?.let { settings.mediaKeyRouting = it }
 
         // iCAR03 定制项（castFps/castHevc 由 IccoaManager 在 SDK 初始化时读取）
-        pendingSteeringWheelKeys?.let { settings.steeringWheelMediaKeys = it }
         pendingCastFps?.let { settings.castFps = it }
         pendingCastHevc?.let { settings.castHevc = it }
         pendingAudioLatencyMultiplier?.let { settings.audioLatencyMultiplier = it }
         pendingShowFpsCounter?.let { settings.showFpsCounter = it }
         pendingShowToastMessages?.let { settings.showToastMessages = it }
-        pendingFloatingBall?.let {
-            settings.floatingBallEnabled = it
-            if (it && AppPermissions.isOverlayGranted(requireContext())) {
-                com.qplay.app.floating.FloatingBallService.start(requireContext())
-            } else {
-                com.qplay.app.floating.FloatingBallService.stop(requireContext())
-            }
-        }
         pendingScreenOrientation?.let { settings.screenOrientation = it }
 
         pendingMediaVolumeOffset?.let { settings.mediaVolumeOffset = it }
@@ -579,13 +549,11 @@ class SettingsFragment : Fragment() {
                         pendingMicInputSource != settings.micInputSource ||
                         pendingEnableRotary != settings.enableRotary ||
                         pendingMediaKeyRouting != settings.mediaKeyRouting ||
-                        pendingSteeringWheelKeys != settings.steeringWheelMediaKeys ||
                         pendingCastFps != settings.castFps ||
                         pendingCastHevc != settings.castHevc ||
                         pendingAudioLatencyMultiplier != settings.audioLatencyMultiplier ||
                         pendingShowFpsCounter != settings.showFpsCounter ||
                         pendingShowToastMessages != settings.showToastMessages ||
-                        pendingFloatingBall != settings.floatingBallEnabled ||
                         pendingScreenOrientation != settings.screenOrientation ||
                         pendingAppLanguage != settings.appLanguage ||
                         pendingStretchToFill != settings.stretchToFill ||
@@ -757,54 +725,11 @@ class SettingsFragment : Fragment() {
             }
         ))
 
-        // 悬浮球：单击回 QPlay、双击回桌面。权限缺失时跳转系统设置，
-        // 回来后由 overlayPermissionLauncher 决定是否真正打开。
-        items.add(SettingItem.ToggleSettingEntry(
-            stableId = "floatingBall",
-            nameResId = R.string.floating_ball_title,
-            descriptionResId = R.string.floating_ball_description,
-            isChecked = pendingFloatingBall ?: false,
-            onCheckedChanged = { isChecked ->
-                pendingFloatingBall = isChecked
-                if (isChecked && !AppPermissions.isOverlayGranted(requireContext())) {
-                    pendingFloatingBall = false
-                    try {
-                        val uri = android.net.Uri.parse("package:${requireContext().packageName}")
-                        overlayPermissionLauncher.launch(
-                            Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, uri)
-                        )
-                    } catch (_: Exception) {
-                        overlayPermissionLauncher.launch(
-                            Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION)
-                        )
-                    }
-                    Toast.makeText(requireContext(), R.string.floating_ball_permission_required, Toast.LENGTH_LONG).show()
-                    updateSettingsList()
-                    return@ToggleSettingEntry
-                }
-                if (isChecked) {
-                    com.qplay.app.floating.FloatingBallService.start(requireContext())
-                } else {
-                    com.qplay.app.floating.FloatingBallService.stop(requireContext())
-                }
-                checkChanges()
-                updateSettingsList()
-            }
-        ))
+        // 悬浮球已移到设置根页（DriveSettingsFragment 的独立开关），这里不再重复一份
+        // （2026-12-13 用户要求去重）。
 
-        // iCAR03 方控：投屏期间接管方向盘媒体键并转发到手机（MediaSession 通道）。
-        // 放在 General + Basic：没有它，WeCar ROM 的方控媒体键在投屏中无人接收。
-        items.add(SettingItem.ToggleSettingEntry(
-            stableId = "steeringWheelKeys",
-            nameResId = R.string.steering_wheel_keys,
-            descriptionResId = R.string.steering_wheel_keys_description,
-            isChecked = pendingSteeringWheelKeys ?: true,
-            onCheckedChanged = { isChecked ->
-                pendingSteeringWheelKeys = isChecked
-                checkChanges()
-                updateSettingsList()
-            }
-        ))
+        // 方控转发开关已并入「方向盘按键与映射」页（2026-12-13 用户要求合并入口），
+        // 这里不再单独列一份；开关与 CAN 键值都在 KeymapFragment 里即时保存生效。
 
 
         // --- CarWith / ICCOA ---
@@ -1397,8 +1322,8 @@ class SettingsFragment : Fragment() {
 
         items.add(SettingItem.SettingEntry(
             stableId = "keymap",
-            nameResId = R.string.keymap,
-            value = getString(R.string.keymap_description),
+            nameResId = R.string.steering_wheel_page_title,
+            value = getString(R.string.steering_wheel_page_desc),
             onClick = { _ ->
                 try {
                     findNavController().navigate(R.id.action_settingsFragment_to_keymapFragment)
@@ -2009,50 +1934,8 @@ class SettingsFragment : Fragment() {
             }
         ))
 
-        // --- Info Settings ---
-        items.add(SettingItem.CategoryHeader("info", R.string.category_info))
-
-
-        // 检查更新：红点 = UpdateChecker 里有待提示的新版本（冷启动自动检测或上轮手动检测留下）
-        val pendingUpdate = UpdateChecker.pendingRelease(requireContext())
-        items.add(SettingItem.SettingEntry(
-            stableId = "checkUpdate",
-            nameResId = R.string.check_update,
-            value = pendingUpdate?.let { getString(R.string.update_available_value, it.versionName) }
-                ?: getString(R.string.check_update_desc),
-            showBadge = pendingUpdate != null,
-            onClick = { updateController.start() }
-        ))
-
-        // 0.3.10：设备信息 —— 车机用户遇到「装得上但打开就崩溃」时，直接在这一页
-        // 截图/复制/分享设备画像 + 原生库实况 + 兼容性结论 + 最近崩溃堆栈给开发者，
-        // 不需要 adb、不需要文件管理器。放进 Basic tab，保证用户找得到。
-        items.add(SettingItem.SettingEntry(
-            stableId = "deviceInfo",
-            nameResId = R.string.device_info,
-            value = getString(R.string.device_info_description),
-            searchKeywords = "设备信息 车机 型号 Android 版本 ABI 原生库 崩溃 device info",
-            onClick = {
-                try {
-                    findNavController().navigate(R.id.action_settingsFragment_to_deviceInfoFragment)
-                } catch (e: Exception) {
-                    // Failover
-                }
-            }
-        ))
-
-        items.add(SettingItem.SettingEntry(
-            stableId = "about",
-            nameResId = R.string.about,
-            value = getString(R.string.about_description),
-            onClick = {
-                try {
-                    findNavController().navigate(R.id.action_settingsFragment_to_aboutFragment)
-                } catch (e: Exception) {
-                    // Failover
-                }
-            }
-        ))
+        // 「信息」分类（检查更新 / 设备信息 / 关于）已移除：设置根页本来就有这三张
+        // 独立卡片，这里再列一遍是重复入口（2026-12-13 用户要求去重）。
 
         fullSettingsList = items
         renderSettings(scrollState)
@@ -2189,7 +2072,9 @@ class SettingsFragment : Fragment() {
         // Video
         "forceSoftwareDecoding", "softwareVideoDecoder", "videoCodec", "fpsLimit",
         // Input
-        "keymap", "enableRotary", "mediaKeyRouting", "mediaKeyRoutingHint", "mediaKeyRoutingScopeHint",
+        // keymap 不在此列（2026-12-13）：该页已合并方控转发开关与 CAN 键值填写，
+        // 那些是 QPlay/奇瑞车机专属能力，藏起来就等于功能不可达。
+        "enableRotary", "mediaKeyRouting", "mediaKeyRoutingHint", "mediaKeyRoutingScopeHint",
         // Audio
         "musicViaBluetooth", "enableAudioSink", "staticAudioFocus", "playbackFocusMode",
         "playbackFocusModeHint", "playbackFocusModeStaticHint", "separateAudioStreams", "useAacAudio",
@@ -3053,8 +2938,6 @@ class SettingsFragment : Fragment() {
     }
 
     override fun onDestroyView() {
-        // 检查更新进度对话框兜底：nav pop / Activity 销毁时收口，防挂住界面
-        updateController.release()
         // 取消挂起的防抖保存，避免视图销毁后写入
         saveJob?.cancel()
         super.onDestroyView()
@@ -3266,31 +3149,4 @@ class SettingsFragment : Fragment() {
         dialog.show()
         editView.requestFocus()
     }
-
-
-    // ==================================================================
-    // 检查更新（com.qplay.app.update）
-    //
-    // 提示通道（技术方案 §5.7）：本入口显示红点 → 点击弹对话框 → 下载+校验通过后按
-    // §5.6 分发。会话中（isCastActive）不提示、不安装 —— 硬门禁，root 静默装会杀进程
-    // 重启，等于主动制造断链黑屏。
-    //
-    // UI 编排在 UpdatePromptController（与设置根层「检查更新」卡片共用），本文件只提供
-    // 宿主钩子：Context 生命周期、红点刷新（updateSettingsList）、Activity 拉起。
-    // ==================================================================
-
-    // 与设置根层「检查更新」卡片（DriveSettingsFragment）共用 UpdatePromptController：
-    // 会话门禁、in-flight 守卫、进度对话框、分阶段回调、文案映射只有一份实现。
-    private val updateController = UpdatePromptController(object : UpdatePromptController.Host {
-        override fun contextOrNull(): Context? = hostContext()
-        override fun onUpdateStateChanged() {
-            if (::settingsAdapter.isInitialized) updateSettingsList()
-        }
-        override fun launchIntent(intent: Intent) {
-            startActivity(intent)
-        }
-    })
-
-    /** 宿主 Context：视图已销毁（nav pop / Activity 销毁）后返回 null，控制器据此静默收口。 */
-    private fun hostContext(): Context? = if (isAdded && view != null) context else null
 }
