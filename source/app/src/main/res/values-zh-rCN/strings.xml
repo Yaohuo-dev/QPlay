@@ -1176,9 +1176,11 @@
     <string name="can_key_section">CAN 方控键值（仅奇瑞车机）</string>
     <string name="can_sniff_none">最近侦听：本次启动还没收到方控键</string>
     <string name="can_sniff_value">最近侦听到的 CAN 键值：%1$d</string>
-    <string name="can_sniff_hint">投屏成功后按方向盘键，上面会显示键值，照着填进对应功能即可（立即生效）。非奇瑞车机没有 CAN 服务，请用下方按键映射：点功能后按下方向盘键即完成指派。</string>
+    <string name="can_sniff_hint">投屏成功后按方向盘键，上面会显示原始键值，照着填进对应功能即可（立即生效）。</string>
     <string name="can_key_saved">已保存，立即生效</string>
     <string name="can_key_invalid">请填 0–65535 的整数（0 = 不接管）</string>
+    <string name="keymap_android_section">Android 按键映射（通用）</string>
+    <string name="keymap_android_section_hint">这与上面的 CAN 键值是两条不同的路：CAN 走奇瑞车机总线，这里走 Android 键码。奇瑞车机填好上面三个键值即可，下面显示「暂未设置」属正常，不影响方控。非奇瑞车机收不到 CAN 键，才需要在这里点功能后按下方向盘键完成指派。</string>
     <string name="hicar_nav_stream">导航声道</string>
     <string name="hicar_media_stream">音乐声道</string>
     <!-- HiCar 内联配置（0.7.1 用户要求）：蓝牙地址 + 热点名称/密码直接放在首页 Tab。 -->

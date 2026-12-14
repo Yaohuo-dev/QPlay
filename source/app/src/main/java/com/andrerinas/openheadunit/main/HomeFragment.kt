@@ -367,6 +367,7 @@ class HomeFragment : Fragment() {
         v.findViewById<View>(R.id.carlink_wifi_tabs)?.visibility = View.GONE
         v.findViewById<View>(R.id.block_resolution)?.visibility = View.GONE
         v.findViewById<View>(R.id.block_fps)?.visibility = View.GONE
+        v.findViewById<View>(R.id.block_carlink_band)?.visibility = View.GONE
         v.findViewById<View>(R.id.hotspot_notice)?.visibility = View.GONE
         v.findViewById<View>(R.id.hotspot_row)?.visibility = View.GONE
         v.findViewById<View>(R.id.link_action_row)?.visibility = View.GONE
@@ -1279,6 +1280,10 @@ class HomeFragment : Fragment() {
                 ApReusePrefs.transport(requireContext()) == "ap") View.VISIBLE else View.GONE
         v.findViewById<View>(R.id.block_resolution)?.visibility = if (carlink) View.VISIBLE else View.GONE
         v.findViewById<View>(R.id.block_fps)?.visibility = if (carlink) View.VISIBLE else View.GONE
+        // 频段块（2026-12-13）：与建网 Tab 同条件 —— 只在 CarLink 无线档有意义，
+        // USB 档没有射频可调；但不再跟着「车机热点」档走，WLAN 直连同样要能选频段。
+        v.findViewById<View>(R.id.block_carlink_band)?.visibility =
+            if (carlink && !app.settings.usbLinkPreferred) View.VISIBLE else View.GONE
         v.findViewById<View>(R.id.hotspot_notice)?.visibility = if (carlink) View.VISIBLE else View.GONE
         v.findViewById<View>(R.id.hotspot_row)?.visibility =
             if (carlink || carlife || carplay) View.VISIBLE else View.GONE
@@ -1543,9 +1548,10 @@ class HomeFragment : Fragment() {
         // 初始可见性：按当前 transport 决定
         val isAp = ApReusePrefs.transport(requireContext()) == "ap"
         hotspotConfig.visibility = if (isAp) View.VISIBLE else View.GONE
-        // 车机热点频段（2026-12-13 用户要求：像 HiCar 那样在热点配置下直接给 2.4G/5G）。
+        // 车机热点频段（2026-12-13 用户要求：像 HiCar 那样放在启动页帧率下面、常显）。
         // 读写的就是全局 ask-five-ghz，与 IccoaFiveGhzGate 建网时同一个值 —— 不另存一份，
         // 免得首页和全局设置各说一套。频段在建组时才读，所以是下次连接生效，这里明说。
+        // 可见性由 refreshModeUi / applyHiCarVisibility 按模式控制，不在这里跟着热点配置收展。
         view.findViewById<com.google.android.material.button.MaterialButtonToggleGroup>(R.id.carlink_band_tabs)?.let { tabs ->
             tabs.check(if (app.settings.askFiveGhz) R.id.carlink_band_5 else R.id.carlink_band_24)
             tabs.addOnButtonCheckedListener { _, checkedId, isChecked ->

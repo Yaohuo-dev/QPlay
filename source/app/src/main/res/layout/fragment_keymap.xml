@@ -143,6 +143,30 @@
             android:textColor="?android:attr/textColorSecondary" />
     </LinearLayout>
 
+    <!-- 2026-12-13 用户反馈：上面 CAN 键值填了 163/165/28，下面同名功能却显示「暂未设置」，
+         看着像没配好。两者其实是不同的路（CAN 总线 vs Android 键码），这里把分区和原因写明。 -->
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingStart="20dp"
+        android:paddingEnd="20dp"
+        android:paddingTop="4dp"
+        android:text="@string/keymap_android_section"
+        android:textSize="13sp"
+        android:textStyle="bold"
+        android:textColor="?attr/colorOnSurface" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingStart="20dp"
+        android:paddingEnd="20dp"
+        android:paddingTop="2dp"
+        android:paddingBottom="8dp"
+        android:text="@string/keymap_android_section_hint"
+        android:textSize="12sp"
+        android:textColor="?android:attr/textColorSecondary" />
+
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/recycler_view"
         android:layout_width="match_parent"
