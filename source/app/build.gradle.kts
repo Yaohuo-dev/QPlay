@@ -14,6 +14,64 @@ import java.io.File
 import java.util.zip.Adler32
 import java.security.MessageDigest
 
+// 轻量 JSON 校验（构建期用，避免把坏的身份文件打进 APK）。只验语法合法性，不校验字段语义——
+// 字段语义由运行时的 IdentityAssets.parse 负责，这里只兜「文件被改坏/编码损坏/截断」这类问题。
+fun identityJsonValidator(text: String) {
+    var i = 0
+    val n = text.length
+    fun skipWs() { while (i < n && text[i].isWhitespace()) i++ }
+    fun expect(s: String) {
+        if (i + s.length > n || text.substring(i, i + s.length) != s) throw IllegalArgumentException("非法字面量")
+        i += s.length
+    }
+    fun parseString() {
+        i++
+        while (i < n) {
+            val c = text[i]
+            if (c == '"') { i++; return }
+            if (c == '\\') {
+                i++
+                if (i >= n) throw IllegalArgumentException("字符串转义不完整")
+                when (text[i]) {
+                    '"', '\\', '/', 'b', 'f', 'n', 'r', 't' -> i++
+                    'u' -> { i++; repeat(4) { if (i >= n) throw IllegalArgumentException("unicode 转义不完整"); i++ } }
+                    else -> throw IllegalArgumentException("非法转义")
+                }
+            } else i++
+        }
+        throw IllegalArgumentException("字符串未闭合")
+    }
+    fun parseNumber() {
+        if (i < n && text[i] == '-') i++
+        var saw = false
+        while (i < n && text[i].isDigit()) { i++; saw = true }
+        if (i < n && text[i] == '.') { i++; while (i < n && text[i].isDigit()) i++ }
+        if (i < n && (text[i] == 'e' || text[i] == 'E')) {
+            i++
+            if (i < n && (text[i] == '+' || text[i] == '-')) i++
+            while (i < n && text[i].isDigit()) i++
+        }
+        if (!saw) throw IllegalArgumentException("数字不合法")
+    }
+    fun parseValue() {
+        skipWs()
+        if (i >= n) throw IllegalArgumentException("意外结尾")
+        when (text[i]) {
+            '{' -> { i++; skipWs(); if (i < n && text[i] == '}') { i++; return }; while (true) { skipWs(); if (i >= n || text[i] != '"') throw IllegalArgumentException("对象键必须是字符串"); parseString(); skipWs(); if (i >= n || text[i] != ':') throw IllegalArgumentException("缺少冒号"); i++; parseValue(); skipWs(); if (i < n && text[i] == ',') { i++; continue }; if (i < n && text[i] == '}') { i++; return }; throw IllegalArgumentException("对象结束符不对") } }
+            '[' -> { i++; skipWs(); if (i < n && text[i] == ']') { i++; return }; while (true) { parseValue(); skipWs(); if (i < n && text[i] == ',') { i++; continue }; if (i < n && text[i] == ']') { i++; return }; throw IllegalArgumentException("数组结束符不对") } }
+            '"' -> parseString()
+            't' -> expect("true")
+            'f' -> expect("false")
+            'n' -> expect("null")
+            '-', in '0'..'9' -> parseNumber()
+            else -> throw IllegalArgumentException("非法字符 '${text[i]}'")
+        }
+    }
+    parseValue()
+    skipWs()
+    if (i != n) throw IllegalArgumentException("JSON 后有多余内容")
+}
+
 plugins {
     id("com.android.application")
     kotlin("android")
@@ -77,6 +135,18 @@ android {
         into("${project.layout.buildDirectory.get().asFile}/generated/assets/root")
     }
 
+    val validateIdentityJson = tasks.register("validateIdentityJson") {
+        val identityFile = file("src/main/assets/openhc-identity.json")
+        inputs.file(identityFile)
+        doLast {
+            val f = identityFile
+            check(f.exists()) { "缺少身份文件 $f" }
+            val text = f.readText()
+            check(text.length <= 64 * 1024) { "身份文件过大（超过 64KB），不像身份参数" }
+            identityJsonValidator(text)
+        }
+    }
+
     // Scan available locales at configuration time and store as BuildConfig field
     val resDir = file("src/main/res")
     val availableLocales = resDir.listFiles { file ->
@@ -104,6 +174,7 @@ android {
 
     tasks.withType<com.android.build.gradle.tasks.MergeSourceSetFolders>().configureEach {
         dependsOn(copyRootAssets)
+        dependsOn(validateIdentityJson)
     }
 
     tasks.configureEach {
@@ -117,8 +188,8 @@ android {
         applicationId = "com.qplay.app"
         minSdk = if (lowEndBuild) 15 else 16
         targetSdk = 36
-        versionCode = 98
-        versionName = "0.7.6"
+        versionCode = 99
+        versionName = "0.7.7"
         setProperty(
             "archivesBaseName",
             if (lowEndBuild) "QPlay-${versionName}-low"

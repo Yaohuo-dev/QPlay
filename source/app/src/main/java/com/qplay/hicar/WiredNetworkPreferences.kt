@@ -4,7 +4,7 @@ import android.content.Context
 import androidx.core.content.edit
 
 /**
- * 有线连接走哪条路（默认「自动」）。改动在下一次连接时生效。任意线程可读写。
+ * 有线连接走哪条路（默认「用户态协议栈」，2026-12-14 起）。改动在下一次连接时生效。任意线程可读写。
  * 移植自 LinkeZhang/OpenHC 0.3.4（2026-12-13 用户要求吸收用户态协议栈有线档）。
  *
  * 两条路的区别（USB 层完全一样，都是 NcmUsbLink）：
@@ -25,7 +25,7 @@ enum class WiredNetworkMode(val storageValue: String) {
 
     companion object {
         fun fromStorage(value: String?): WiredNetworkMode =
-            entries.firstOrNull { it.storageValue == value } ?: AUTO
+            entries.firstOrNull { it.storageValue == value } ?: USER_STACK
     }
 }
 
@@ -64,13 +64,31 @@ object WiredRoutePolicy {
 class WiredNetworkPreferences(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
-    /** 启动页选的方式；默认 [WiredNetworkMode.AUTO]。 */
+    /** 启动页选的方式；默认 [WiredNetworkMode.USER_STACK]（2026-12-14 起有线默认免 VPN）。 */
     var mode: WiredNetworkMode
-        get() = WiredNetworkMode.fromStorage(prefs.getString(KEY_MODE, null))
+        get() {
+            migrateOnce()
+            return WiredNetworkMode.fromStorage(prefs.getString(KEY_MODE, null))
+        }
         set(value) = prefs.edit { putString(KEY_MODE, value.storageValue) }
+
+    /**
+     * 一次性迁移（2026-12-14）：有线默认档从「自动」改成「用户态协议栈（免 VPN）」。
+     * 升级前存的是 AUTO / TUN 的老用户，首次读取时统一切到 USER_STACK——否则升级后仍走 TUN、
+     * 继续报「VPN 未连接」，和默认档改动不一致。只跑一次，之后按用户手选走。
+     */
+    private fun migrateOnce() {
+        if (prefs.getBoolean(KEY_MIGRATED, false)) return
+        val current = WiredNetworkMode.fromStorage(prefs.getString(KEY_MODE, null))
+        if (current != WiredNetworkMode.USER_STACK) {
+            prefs.edit { putString(KEY_MODE, WiredNetworkMode.USER_STACK.storageValue) }
+        }
+        prefs.edit { putBoolean(KEY_MIGRATED, true) }
+    }
 
     private companion object {
         const val FILE = "openhc-wired-network"
         const val KEY_MODE = "wired_network_mode"
+        const val KEY_MIGRATED = "migrated_to_user_stack"
     }
 }
