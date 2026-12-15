@@ -93,70 +93,19 @@ object DeviceInfoReport {
         line("version", "$versionName ($versionCode)")
         line("package", app.packageName)
         line("buildType", if (com.andrerinas.openheadunit.BuildConfig.DEBUG) "debug" else "release")
-        line("process64", process64)
-        line("processName", try { android.app.Application.getProcessName() } catch (t: Throwable) { app.packageName })
 
         section("System")
         line("android", "${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
         line("buildDisplay", Build.DISPLAY)
-        line("buildId", Build.ID)
-        line("buildType", Build.TYPE)
-        line("buildTags", Build.TAGS)
-        line("securityPatch", if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) Build.VERSION.SECURITY_PATCH else "-")
-        line("kernel", System.getProperty("os.version") ?: "-")
-        line("locale", Locale.getDefault().toString())
-        line("timezone", TimeZone.getDefault().id)
 
         section("Hardware")
-        line("manufacturer", Build.MANUFACTURER)
-        line("brand", Build.BRAND)
         line("model", Build.MODEL)
-        line("device", Build.DEVICE)
         line("product", Build.PRODUCT)
-        line("board", Build.BOARD)
-        line("hardware", Build.HARDWARE)
 
         section("CPU / ABI")
-        line("supportedABIs", abis)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            line("supported32", Build.SUPPORTED_32_BIT_ABIS.joinToString(","))
-            line("supported64", Build.SUPPORTED_64_BIT_ABIS.joinToString(","))
-        }
         line("process64", process64)
-        line("nativeLibDir", nativeDir)
         line("nativeLibs", libSummary)
-        line("libovmsink", sink?.let { "${it.name}(${elfClass(it)})" } ?: "MISSING")
-        line("libusbio", usbio?.let { "${it.name}(${elfClass(it)})" } ?: "MISSING")
         line("bitnessMatch", bitnessMatch)
-
-        section("Memory")
-        val am = try { app.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager } catch (t: Throwable) { null }
-        if (am != null) {
-            val mi = ActivityManager.MemoryInfo()
-            try { am.getMemoryInfo(mi) } catch (t: Throwable) { }
-            line("memClass", "${am.memoryClass} MB (large ${am.largeMemoryClass} MB)")
-            line("totalRam", "${mi.totalMem / 1024 / 1024} MB (avail ${mi.availMem / 1024 / 1024} MB)")
-            line("lowRam", if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) am.isLowRamDevice else "-")
-        }
-        line("maxHeap", "${Runtime.getRuntime().maxMemory() / 1024 / 1024} MB")
-
-        section("Display")
-        val dm: DisplayMetrics = app.resources.displayMetrics
-        line("densityDpi", dm.densityDpi)
-        line("screenPx", "${dm.widthPixels}x${dm.heightPixels}")
-        line("smallestWidthDp", app.resources.configuration.smallestScreenWidthDp)
-        line("refreshRate", try {
-            @Suppress("DEPRECATION")
-            (app.getSystemService(Context.WINDOW_SERVICE) as WindowManager).defaultDisplay.refreshRate
-        } catch (t: Throwable) { "-" })
-
-        section("Config (non-sensitive)")
-        val settings = try { Settings(app) } catch (t: Throwable) { null }
-        line("wifiConnMode", settings?.wifiConnectionMode)
-        line("nativeApTransport", settings?.nativeApTransport) // 0=Wi-Fi 直连, 1=车载热点
-        line("castHevc", settings?.castHevc)
-        line("askFiveGhz", settings?.askFiveGhz)
-        line("askFiveGhzUpper", settings?.askFiveGhzUpperBand)
 
         section("Bluetooth / BLE")
         // issue #2（0.6.8）：「手机搜不到车机」的分诊数据。CarLink 发现靠 BLE 广播
