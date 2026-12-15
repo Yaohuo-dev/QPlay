@@ -1,4 +1,4 @@
-<resources>
+﻿<resources>
     <string name="app_name">QPlay</string>
     <string name="menu">Menu</string>
     <string name="settings">Settings</string>
@@ -1265,7 +1265,6 @@
     <string name="hicar_wired_net_auto">Auto</string>
     <string name="hicar_wired_net_tun">Always TUN</string>
     <string name="hicar_wired_net_stack">User-space stack</string>
-    <string name="hicar_wired_net_desc">Auto: use TUN when VPN consent is granted, otherwise fall back to the user-space stack.\nAlways TUN: kernel forwarding, lower overhead; reports \"consent required\" when not granted, never falls back silently.\nUser-space stack: no VPN consent at all, so it coexists with proxy/VPN apps on the head unit; pure Kotlin TCP/IP, so throughput and CPU cost are worse than TUN.\nTakes effect on the next connection.</string>
     <string name="hicar_wired_net_saved">Saved; takes effect on the next connection</string>
     <string name="hicar_wired_net_stack_hint">Using the user-space stack: no VPN consent needed, and it does not conflict with proxy apps on the head unit. Just plug in the USB cable.</string>
 </resources>

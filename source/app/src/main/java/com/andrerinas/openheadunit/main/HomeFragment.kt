@@ -727,7 +727,6 @@ class HomeFragment : Fragment() {
         val labels = modes.map { getString(hicarWiredNetLabel(it)) }.toTypedArray()
         MaterialAlertDialogBuilder(ctx)
             .setTitle(R.string.hicar_wired_net_title)
-            .setMessage(R.string.hicar_wired_net_desc)
             .setSingleChoiceItems(labels, modes.indexOf(prefs.mode)) { dialog, which ->
                 prefs.mode = modes[which]
                 refreshHicarWiredNetLabel()

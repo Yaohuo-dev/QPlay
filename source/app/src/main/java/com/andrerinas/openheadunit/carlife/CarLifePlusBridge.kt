@@ -1,6 +1,7 @@
 package com.andrerinas.openheadunit.carlife
 
 import android.media.AudioAttributes
+import android.os.Build
 import android.util.Log
 import android.view.Surface
 import java.util.LinkedHashMap
@@ -143,7 +144,11 @@ object CarLifePlusBridge {
         )
         audios[CarlifeChannel.VR] = CarlifeAudio(
             CarlifeChannel.VR,
-            AudioAttributes.USAGE_ASSISTANT,
+            // 语音助手那一路：安卓 8.0 起用 USAGE_ASSISTANT，更低的版本必须退回媒体用途——
+            // 移植自 OpenHC 39f0df4 的教训：USAGE_ASSISTANT 在老系统上被映射到 STREAM_SYSTEM，
+            // 音量档跟系统音量走（实测 rk3399 上 5/15 档，比音乐的 11/15 小一大截）。
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) AudioAttributes.USAGE_ASSISTANT
+            else AudioAttributes.USAGE_MEDIA,
             AudioAttributes.CONTENT_TYPE_SPEECH
         )
 

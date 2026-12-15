@@ -1,4 +1,4 @@
-<resources>
+﻿<resources>
     <string name="app_name">QPlay</string>
     <string name="menu">菜单</string>
     <string name="settings">设置</string>
@@ -1194,7 +1194,6 @@
     <string name="hicar_wired_net_auto">自动</string>
     <string name="hicar_wired_net_tun">总是 TUN</string>
     <string name="hicar_wired_net_stack">用户态协议栈</string>
-    <string name="hicar_wired_net_desc">自动：有 VPN 授权走 TUN，没有就降级到用户态协议栈。\n总是 TUN：内核转发，开销小、吞吐高；没授权时明确报「需要授权」，不悄悄降级。\n用户态协议栈：完全不碰 VPN，车机上常开代理（Clash 之类）时选它，两者不抢；纯 Kotlin 跑 TCP/IP，吞吐和 CPU 占用不如内核转发。\n下次连接生效。</string>
     <string name="hicar_wired_net_saved">已保存，下次连接生效</string>
     <string name="hicar_wired_net_stack_hint">当前走用户态协议栈：不需要 VPN 授权，也不和车机上的代理应用抢，插上线即可连接。</string>
 </resources>
