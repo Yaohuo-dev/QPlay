@@ -7,6 +7,7 @@ import android.content.Context
 import android.os.Build
 import android.util.DisplayMetrics
 import android.view.WindowManager
+import com.andrerinas.openheadunit.utils.DiagnosticJournal
 import com.andrerinas.openheadunit.utils.LogFilesHelper
 import com.andrerinas.openheadunit.utils.Settings
 import java.io.File
@@ -172,11 +173,13 @@ object DeviceInfoReport {
         }
 
         section("Last connection session")
-        // 0.7.10：用户反馈「设备信息里没有连接失败的原因」。连接诊断在 AppLog 日志文件里，
-        // 这里直接把最近一个日志文件的连接相关行摄出来——导一份设备信息就能看到问题，不用再翻日志。
-        // 只读文件尾部（连接失败往往在最后），不整份读进内存。
-        // 报障用户实际只发截图或复制的文本，开发者拿到后经常还需要原始日志——
-        // 所以日志存放路径（logDir）也直接显示在报告里，用户照路径就能把日志文件找出来发过去。
+        // 0.7.10：用户反馈「设备信息里没有连接失败的原因」——把最近日志的连接相关行摄出来。
+        // 0.7.11 修正数据源：0.7.10 只读 HUR_Log 文件，而那要用户手动开启「日志文件」捕获，
+        // 报障用户实测（截图）不开就永远是 none，诊断段落空转。DiagnosticJournal 是无条件
+        // 记录的环形日志（AppLog 每行 i/d/w/e 都进，内存 12000 行 + 磁盘 4MB），认证/握手/
+        // 通道的行永远在里面——所以这里 journal 优先，报障用户什么都不用设置。
+        // HUR_Log（用户开启捕获时才有）退为最后回退源。
+        // logDir/logFile 保留：开发者需要完整日志时，用户照 logDir 路径就能找到。
         val logDir = try { LogFilesHelper.resolveLogDirectory(app) } catch (t: Throwable) { null }
         val logFile = logDir?.let {
             try {
@@ -186,23 +189,49 @@ object DeviceInfoReport {
         }
         line("logDir", logDir?.absolutePath ?: "unknown")
         if (logFile == null) {
-            line("logFile", "none (连接还没发生过，或日志没开)")
+            line("logFile", "none (未开启日志文件捕获)")
         } else {
             line("logFile", "${logFile.name} (${logFile.length() / 1024} KB)")
-            val tail = try { readTail(logFile, TAIL_BYTES) } catch (t: Throwable) { "" }
-            val hits = tail.lines().filter { l ->
-                l.contains("认证失败") || l.contains("Peer(") || l.contains("Local(") ||
-                    l.contains("握手") || l.contains("通道") || l.contains("蓝牙地址") ||
-                    l.contains("deviceId") || l.contains("认证子通道") || l.contains("回连") ||
-                    l.contains("Ended(") || l.contains("连接失败") || l.contains("第 ")
-            }
-            if (hits.isEmpty()) {
-                line("note", "最近日志里没有连接相关记录（连接还没发生过）")
-            } else {
-                hits.takeLast(CONNECTION_PREVIEW_LINES).forEach { l -> sb.append(l).append('\n') }
-                if (hits.size > CONNECTION_PREVIEW_LINES) {
-                    sb.append("... (${hits.size - CONNECTION_PREVIEW_LINES} more matched lines)\n")
-                }
+        }
+
+        fun isConnectionLine(l: String): Boolean = l.contains("认证失败") || l.contains("Peer(") ||
+                l.contains("Local(") || l.contains("握手") || l.contains("通道") || l.contains("蓝牙地址") ||
+                l.contains("deviceId") || l.contains("认证子通道") || l.contains("回连") ||
+                l.contains("Ended(") || l.contains("连接失败") || l.contains("第 ")
+
+        // 1) journal 内存环形缓冲：无条件记录，不碰磁盘，UI 线程安全。
+        val memHits = try {
+            DiagnosticJournal.recentSnapshot().map(::formatJournalLine).filter(::isConnectionLine)
+        } catch (t: Throwable) { emptyList() }
+        // 2) 进程重启后内存为空：读 journal 落盘文件尾部（不整读 4MB）。
+        val diskFile = try { DiagnosticJournal.currentDiskFile() } catch (t: Throwable) { null }
+        val diskHits = if (memHits.isEmpty() && diskFile != null && diskFile.isFile) {
+            try {
+                readTail(diskFile, TAIL_BYTES).lines().map(::formatJournalLine).filter(::isConnectionLine)
+            } catch (t: Throwable) { emptyList() }
+        } else emptyList()
+        // 3) 最后回退：用户开了日志文件捕获时 HUR_Log 是最完整来源。
+        val fileHits = if (memHits.isEmpty() && diskHits.isEmpty() && logFile != null) {
+            try { readTail(logFile, TAIL_BYTES).lines().filter(::isConnectionLine) } catch (t: Throwable) { emptyList() }
+        } else emptyList()
+
+        val hits = when {
+            memHits.isNotEmpty() -> memHits
+            diskHits.isNotEmpty() -> diskHits
+            else -> fileHits
+        }
+        line("source", when {
+            memHits.isNotEmpty() -> "journal (无条件记录)"
+            diskHits.isNotEmpty() -> "journal current.log"
+            fileHits.isNotEmpty() -> logFile!!.name
+            else -> "none"
+        })
+        if (hits.isEmpty()) {
+            line("note", "没有连接相关记录（连接还没发生过）")
+        } else {
+            hits.takeLast(CONNECTION_PREVIEW_LINES).forEach { l -> sb.append(l).append('\n') }
+            if (hits.size > CONNECTION_PREVIEW_LINES) {
+                sb.append("... (${hits.size - CONNECTION_PREVIEW_LINES} more matched lines)\n")
             }
         }
 
@@ -229,6 +258,22 @@ object DeviceInfoReport {
         }
     } catch (t: Throwable) {
         ""
+    }
+
+    /**
+     * journal 行的原始格式是 "<epochMillis> [<priority>] <message>"——机器可读但人眼不行。
+     * 转成 "MM-dd HH:mm:ss [级别字母] 消息"；格式对不上（旧版本/手工文件）就原样返回。
+     */
+    private fun formatJournalLine(line: String): String {
+        val sp = line.indexOf(' ')
+        val br = line.indexOf(']')
+        if (sp <= 0 || br <= sp + 2) return line
+        val ts = line.substring(0, sp).toLongOrNull() ?: return line
+        val level = when (line.substring(sp + 2, br).trim().toIntOrNull()) {
+            2 -> "V"; 3 -> "D"; 4 -> "I"; 5 -> "W"; 6 -> "E"; 7 -> "A"; else -> "?"
+        }
+        val time = SimpleDateFormat("MM-dd HH:mm:ss", Locale.US).format(Date(ts))
+        return "$time [$level] " + line.substring(br + 1).trim()
     }
 
     /** 广播状态行：结论 + 发生时刻；还没记录过时如实说「未开始投屏」。 */
