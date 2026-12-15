@@ -7,6 +7,7 @@ import android.content.Context
 import android.os.Build
 import android.util.DisplayMetrics
 import android.view.WindowManager
+import com.andrerinas.openheadunit.utils.LogFilesHelper
 import com.andrerinas.openheadunit.utils.Settings
 import java.io.File
 import java.text.SimpleDateFormat
@@ -27,6 +28,12 @@ import java.util.TimeZone
 object DeviceInfoReport {
 
     private const val CRASH_PREVIEW_LINES = 18
+
+    /** 「最近连接会话」段落只读日志文件尾部多少字节。 */
+    private const val TAIL_BYTES = 256 * 1024
+
+    /** 连接诊断最多带多少行（设备信息整体保持可截图/可复制）。 */
+    private const val CONNECTION_PREVIEW_LINES = 30
 
     fun build(context: Context): String {
         val app = context.applicationContext
@@ -215,8 +222,61 @@ object DeviceInfoReport {
             if (lines.size > CRASH_PREVIEW_LINES) sb.append("... (${lines.size - CRASH_PREVIEW_LINES} more lines)\n")
         }
 
+        section("Last connection session")
+        // 0.7.10：用户反馈「设备信息里没有连接失败的原因」。连接诊断在 AppLog 日志文件里，
+        // 这里直接把最近一个日志文件的连接相关行摄出来——导一份设备信息就能看到问题，不用再翻日志。
+        // 只读文件尾部（连接失败往往在最后），不整份读进内存。
+        val logDir = try { LogFilesHelper.resolveLogDirectory(app) } catch (t: Throwable) { null }
+        val logFile = logDir?.let {
+            try {
+                it.listFiles { f -> f.name.startsWith(LogFilesHelper.LOG_FILE_PREFIX) }
+                    ?.sortedByDescending { it.lastModified() }?.firstOrNull()
+            } catch (t: Throwable) { null }
+        }
+        if (logFile == null) {
+            line("logFile", "no log file found (连接还没发生过，或日志没开)")
+        } else {
+            line("logFile", logFile.name)
+            val tail = try { readTail(logFile, TAIL_BYTES) } catch (t: Throwable) { "" }
+            val hits = tail.lines().filter { l ->
+                l.contains("认证失败") || l.contains("Peer(") || l.contains("Local(") ||
+                    l.contains("握手") || l.contains("通道") || l.contains("蓝牙地址") ||
+                    l.contains("deviceId") || l.contains("认证子通道") || l.contains("回连") ||
+                    l.contains("Ended(") || l.contains("连接失败") || l.contains("第 ")
+            }
+            if (hits.isEmpty()) {
+                line("note", "最近日志里没有连接相关记录（连接还没发生过）")
+            } else {
+                hits.takeLast(CONNECTION_PREVIEW_LINES).forEach { l -> sb.append(l).append('\n') }
+                if (hits.size > CONNECTION_PREVIEW_LINES) {
+                    sb.append("... (${hits.size - CONNECTION_PREVIEW_LINES} more matched lines)\n")
+                }
+            }
+        }
+
         sb.append('\n').append("--- end of device info ---\n")
         return sb.toString()
+    }
+
+    /** 只读文件尾部 [size] 字节：日志上万行，连接失败往往在最后，整份读太浪费。 */
+    private fun readTail(file: File, size: Int): String = try {
+        if (file.length() <= size.toLong()) {
+            file.readText(Charsets.UTF_8)
+        } else {
+            java.io.FileInputStream(file).use { input ->
+                input.skip(file.length() - size)
+                val buf = ByteArray(size)
+                var read = 0
+                while (read < size) {
+                    val n = input.read(buf, read, size - read)
+                    if (n < 0) break
+                    read += n
+                }
+                String(buf, 0, read, Charsets.UTF_8)
+            }
+        }
+    } catch (t: Throwable) {
+        ""
     }
 
     /** 广播状态行：结论 + 发生时刻；还没记录过时如实说「未开始投屏」。 */
