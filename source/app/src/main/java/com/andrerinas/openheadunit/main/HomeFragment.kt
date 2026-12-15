@@ -92,6 +92,12 @@ class HomeFragment : Fragment() {
     /** CarLife 无线档「连上即自动拉起投屏页」的一次性守卫（断开后复位，允许重连再拉）。 */
     private var carlifeProjectionAutoLaunched = false
 
+    /** WLAN 直连连续 10003（P2P 建链失败）计数，达到阈值后建议切换车载热点（见 [onCarLinkConnectFailed]）。 */
+    private var p2pBringupFailStreak = 0
+
+    /** 「建议切换车载热点」弹窗本进程只弹一次的守卫；重启应用后重置（用户可能改了主意）。 */
+    private var p2pSuggestionShown = false
+
     /** 上一枚已画到屏幕上的配对码，用于「只在真的变了才记日志」。 */
     private var lastShownPin: String? = null
 
@@ -900,6 +906,80 @@ class HomeFragment : Fragment() {
         kotlin.system.exitProcess(0)
     }
 
+    /**
+     * 切换 CarLink 无线建网方式（Tab 与「建链失败建议弹窗」共用一条路径）。
+     *
+     * <p>切「车机热点」时复用车机热点：flag 置回默认开（自愈历史上手动关过的存量设备），
+     * 热点名称/密码没填好只提示不拦截。transport 只在 SDK 首次初始化时读取；
+     * SDK 已起则必须重启才生效（同设置页）。
+     */
+    private fun switchCarLinkTransport(wantAp: Boolean) {
+        val newTransport = if (wantAp) "ap" else "p2p"
+        if (ApReusePrefs.transport(requireContext()) == newTransport) return
+        if (wantAp) {
+            ApReusePrefs.setFlag(requireContext(), true)
+            if (!ApReusePrefs.isValidSsid(ApReusePrefs.ssid(requireContext())) ||
+                !ApReusePrefs.isValidPassphrase(ApReusePrefs.password(requireContext()))
+            ) {
+                Toast.makeText(requireContext(), "车机热点尚未填好名称/密码，请在「连接设置 → 车载热点」补全", Toast.LENGTH_LONG).show()
+            }
+        }
+        ApReusePrefs.setTransport(requireContext(), newTransport)
+        app.settings.nativeApTransport = if (wantAp) 1 else 0
+        app.settings.wifiConnectionMode = 3
+        // 联动热点配置区可见性 + Tab 勾选状态（check 会再触发 listener，此时 transport 已相等，走同步分支返回，无回环）
+        view?.findViewById<View>(R.id.carlink_hotspot_config)?.visibility = if (wantAp) View.VISIBLE else View.GONE
+        view?.findViewById<MaterialButtonToggleGroup>(R.id.carlink_wifi_tabs)
+            ?.check(if (wantAp) R.id.carlink_wifi_hotspot else R.id.carlink_wifi_direct)
+        val sdkLive = app.icocaBridge.isSdkInitialized()
+        if (sdkLive) {
+            MaterialAlertDialogBuilder(requireContext())
+                .setTitle("切换建网方式")
+                .setMessage("建网方式需重启应用才能生效。立即重启？")
+                .setPositiveButton("立即重启") { _, _ -> restartAppForTransport() }
+                .setNegativeButton("稍后", null)
+                .show()
+        } else {
+            Toast.makeText(requireContext(), "已切换到${if (wantAp) "车机热点" else "WLAN 直连"}", Toast.LENGTH_SHORT).show()
+        }
+        AppLog.i("Home: CarLink 建网方式 → $newTransport")
+    }
+
+    /**
+     * WLAN 直连建链失败 → 连续达到阈值时建议切换车载热点（0.7.13，MTK 8321 报障用户实测驱动）。
+     *
+     * <p>10003 = Wi-Fi P2P/热点没建成或手机没连上。这类车机（2.4G-only、低端方案）P2P 建组
+     * 本身就不稳，继续重试只会无限弹手机邀请（30 秒自动重播机制）；「车载热点」不需要 P2P
+     * 协商，通常能绕开。只在 WLAN 直连档提示；连续 3 次才弹，且本进程只弹一次，不做无限骚扰。
+     */
+    private fun onCarLinkConnectFailed(code: Int) {
+        if (code != 10003) {
+            // 非 10003（如 10008）不算 P2P 建组失败，不累积也不清零 —— 空转重播循环里两种码交替。
+            return
+        }
+        if (p2pSuggestionShown) return
+        if (ApReusePrefs.transport(requireContext()) != "p2p") return
+        p2pBringupFailStreak++
+        AppLog.i("Home: WLAN 直连建链失败（10003）连续 $p2pBringupFailStreak/$P2P_BRINGUP_FAIL_SUGGEST_THRESHOLD 次")
+        if (p2pBringupFailStreak < P2P_BRINGUP_FAIL_SUGGEST_THRESHOLD) return
+        p2pSuggestionShown = true
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle("WLAN 直连多次建链失败")
+            .setMessage(
+                "这台车机用 WLAN 直连（Wi-Fi 直连）已连续 $P2P_BRINGUP_FAIL_SUGGEST_THRESHOLD 次建不起网络（错误 10003）。" +
+                    "部分车机（尤其仅支持 2.4G 的机型）对 Wi-Fi 直连的支持不稳定。\n\n" +
+                    "改用「车载热点」通常可以解决：手机连上车机热点即可投屏，无需 Wi-Fi 直连。"
+            )
+            .setPositiveButton("切换到车载热点") { _, _ ->
+                AppLog.i("Home: 用户接受建议，WLAN 直连 → 车载热点")
+                switchCarLinkTransport(true)
+            }
+            .setNegativeButton("仍用 WLAN 直连") { _, _ ->
+                AppLog.i("Home: 用户拒绝切换建议，继续 WLAN 直连")
+            }
+            .show()
+    }
+
     private fun toggleHiCar() {
         val prefs = WirelessPreferences(requireContext())
         if (prefs.hicarWired) {
@@ -1463,41 +1543,13 @@ class HomeFragment : Fragment() {
             tabs.addOnButtonCheckedListener { _, checkedId, isChecked ->
                 if (!isChecked) return@addOnButtonCheckedListener
                 val wantAp = checkedId == R.id.carlink_wifi_hotspot
-                val newTransport = if (wantAp) "ap" else "p2p"
-                if (ApReusePrefs.transport(requireContext()) == newTransport) {
+                if (ApReusePrefs.transport(requireContext()) == if (wantAp) "ap" else "p2p") {
                     // 即使没切换，也同步一次可见性（首次渲染时可能没对上）
                     view.findViewById<View>(R.id.carlink_hotspot_config)
                         .visibility = if (wantAp) View.VISIBLE else View.GONE
                     return@addOnButtonCheckedListener
                 }
-                if (wantAp) {
-                    // 复用车机热点：flag 置回默认开（自愈历史上手动关过的存量设备）。
-                    ApReusePrefs.setFlag(requireContext(), true)
-                    if (!ApReusePrefs.isValidSsid(ApReusePrefs.ssid(requireContext())) ||
-                        !ApReusePrefs.isValidPassphrase(ApReusePrefs.password(requireContext()))
-                    ) {
-                        Toast.makeText(requireContext(), "车机热点尚未填好名称/密码，请在「连接设置 → 车载热点」补全", Toast.LENGTH_LONG).show()
-                    }
-                }
-                ApReusePrefs.setTransport(requireContext(), newTransport)
-                app.settings.nativeApTransport = if (wantAp) 1 else 0
-                app.settings.wifiConnectionMode = 3
-                // 联动热点配置区可见性
-                view.findViewById<View>(R.id.carlink_hotspot_config)
-                    .visibility = if (wantAp) View.VISIBLE else View.GONE
-                // transport 只在 SDK 首次初始化时读取；SDK 已起则必须重启才生效（同设置页）。
-                val sdkLive = app.icocaBridge.isSdkInitialized()
-                if (sdkLive) {
-                    MaterialAlertDialogBuilder(requireContext())
-                        .setTitle("切换建网方式")
-                        .setMessage("建网方式需重启应用才能生效。立即重启？")
-                        .setPositiveButton("立即重启") { _, _ -> restartAppForTransport() }
-                        .setNegativeButton("稍后", null)
-                        .show()
-                } else {
-                    Toast.makeText(requireContext(), "已切换到${if (wantAp) "车机热点" else "WLAN 直连"}", Toast.LENGTH_SHORT).show()
-                }
-                AppLog.i("Home: CarLink 建网方式 → $newTransport")
+                switchCarLinkTransport(wantAp)
             }
         }
         // 车载热点内联配置（0.6.8）：选「车机热点」时显示名称/密码输入框，回车即保存。
@@ -1663,6 +1715,9 @@ class HomeFragment : Fragment() {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch { app.icocaBridge.state.collect { render(it) } }
+                // CarLink 连接失败事件（0.7.13）：错误码单发事件 —— WLAN 直连反复建链失败时
+                // 提示用户切换车载热点（MTK 8321 用户实测：10003 循环 + 手机被反复弹窗骚扰）。
+                launch { app.icocaBridge.connectFailed.collect { onCarLinkConnectFailed(it) } }
                 // CarLife 会话状态（2026-12-03）：启动页按钮要在「打开投屏 ⇄ 断开连接」之前切换。
                 launch { CarLifeManager.state.collect { renderCarLifeSessionUi() } }
                 // CarPlay 会话状态（2026-12-03 晚）：会话现在跨页面持续，首页要能看到并断开它。
@@ -1973,6 +2028,14 @@ class HomeFragment : Fragment() {
 
     companion object {
         // Retained for existing automation entry points; self projection has no standby control.
+
+        /**
+         * WLAN 直连连续多少次 10003（P2P 建链失败）后建议切换车载热点。
+         *
+         * 阈值太小会把「单次抖动」也当「车机不支持」；太大在 30 秒一轮的空转重播里
+         * 用户要多挨几分钟弹窗。3 次 ≈ 1.5~2 分钟，既确认是持续性问题又不拖太久。
+         */
+        private const val P2P_BRINGUP_FAIL_SUGGEST_THRESHOLD = 3
 
         /**
          * 切模式停完旧链路后，复查「手机是否还停在 AOA 配件模式」的延迟。

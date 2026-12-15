@@ -722,9 +722,14 @@ class IcocaBridge(context: Context) : IccoaManager.Listener {
         updatePhase(phase)
     }
 
+    /** 连接失败事件流（0.7.13）：错误码单发事件，UI 侧据此在 WLAN 直连反复建链失败时提示切换车载热点。 */
+    private val _connectFailed = MutableSharedFlow<Int>(extraBufferCapacity = 8)
+    val connectFailed: SharedFlow<Int> get() = _connectFailed
+
     /** 连接失败：错误码是判断"为什么连不上"的关键，单独记一条醒目的日志。 */
     override fun onConnectFailed(errorCode: Int) {
         AppLog.w("ICCOA: connect failed, errorCode=$errorCode")
+        _connectFailed.tryEmit(errorCode)
     }
 
     override fun onPinCode(pinCode: String?, carDeviceName: String?) {
