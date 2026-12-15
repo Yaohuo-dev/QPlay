@@ -1112,7 +1112,7 @@
     <!-- 0.3.10：设置 → 信息 → 查看设备信息 -->
     <string name="device_info">查看设备信息</string>
     <string name="device_info_description">显示车机型号、Android 版本、ABI、原生库与最近崩溃记录</string>
-    <string name="device_info_instructions">把下面的内容截图、复制或分享发给开发者，用于排查兼容问题。</string>
+    <string name="device_info_instructions">把下面的内容截图、复制或分享发给开发者。排查连接问题时，可把日志文件（存放在下方 logDir 路径）一并发送。</string>
     <string name="device_info_copy">复制全部</string>
     <string name="device_info_share">分享</string>
     <string name="device_info_refresh">刷新</string>

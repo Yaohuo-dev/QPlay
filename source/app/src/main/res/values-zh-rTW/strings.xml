@@ -1073,7 +1073,7 @@
     <!-- 0.3.10：設定 → 資訊 → 查看裝置資訊 -->
     <string name="device_info">查看裝置資訊</string>
     <string name="device_info_description">顯示車機型號、Android 版本、ABI、原生庫與最近崩潰記錄</string>
-    <string name="device_info_instructions">把下面的內容截圖、複製或分享發給開發者，用於排查相容問題。</string>
+    <string name="device_info_instructions">把下面的內容截圖、複製或分享發給開發者。排查連線問題時，可把日誌檔案（存放在下方 logDir 路徑）一併發送。</string>
     <string name="device_info_copy">複製全部</string>
     <string name="device_info_share">分享</string>
     <string name="device_info_refresh">重新整理</string>

@@ -175,6 +175,8 @@ object DeviceInfoReport {
         // 0.7.10：用户反馈「设备信息里没有连接失败的原因」。连接诊断在 AppLog 日志文件里，
         // 这里直接把最近一个日志文件的连接相关行摄出来——导一份设备信息就能看到问题，不用再翻日志。
         // 只读文件尾部（连接失败往往在最后），不整份读进内存。
+        // 报障用户实际只发截图或复制的文本，开发者拿到后经常还需要原始日志——
+        // 所以日志存放路径（logDir）也直接显示在报告里，用户照路径就能把日志文件找出来发过去。
         val logDir = try { LogFilesHelper.resolveLogDirectory(app) } catch (t: Throwable) { null }
         val logFile = logDir?.let {
             try {
@@ -182,10 +184,11 @@ object DeviceInfoReport {
                     ?.sortedByDescending { it.lastModified() }?.firstOrNull()
             } catch (t: Throwable) { null }
         }
+        line("logDir", logDir?.absolutePath ?: "unknown")
         if (logFile == null) {
-            line("logFile", "no log file found (连接还没发生过，或日志没开)")
+            line("logFile", "none (连接还没发生过，或日志没开)")
         } else {
-            line("logFile", logFile.name)
+            line("logFile", "${logFile.name} (${logFile.length() / 1024} KB)")
             val tail = try { readTail(logFile, TAIL_BYTES) } catch (t: Throwable) { "" }
             val hits = tail.lines().filter { l ->
                 l.contains("认证失败") || l.contains("Peer(") || l.contains("Local(") ||
