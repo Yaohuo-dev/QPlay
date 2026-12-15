@@ -2,14 +2,14 @@
     <string name="app_name">QPlay</string>
     <string name="menu">選單</string>
     <string name="settings">設定</string>
-    <string name="title_activity_settings">設定行為</string>
+    <string name="title_activity_settings">設定</string>
     <string name="dummy_button">虛擬按鈕</string>
     <string name="dummy_content">虛擬\n內容</string>
     <string name="allowed">已允許</string>
     <string name="ignored">已忽略</string>
     <string name="exit">離開</string>
     <string name="video">Android Auto</string>
-    <string name="self_mode">自我模式</string>
+    <string name="self_mode">獨立模式</string>
     <string name="to_android_auto">到 Android Auto</string>
     <string name="title">QPlay</string>
     <string name="remove">移除</string>
@@ -147,8 +147,8 @@
 
     <!-- Categories for SettingsFragment -->
     <string name="category_general">一般</string>
-    <string name="auto_start_self_mode">自動開始自我模式</string>
-    <string name="auto_start_self_mode_description">應用程式開啟時自動開始自我模式。</string>
+    <string name="auto_start_self_mode">自動進入獨立模式</string>
+    <string name="auto_start_self_mode_description">應用程式開啟時自動進入獨立模式（無需手機）。</string>
     <string name="usb_auto_connect">USB 自動連接</string>
     <string name="usb_auto_connect_description">應用程式開啟時自動連接到已知的 USB 裝置。</string>
     <string name="auto_start_bt_label">藍牙自動啟動</string>
@@ -248,7 +248,7 @@
     <string name="separate_audio_streams_description">為音樂、通話和通知分離音訊頻道，而不是單一的多媒體串流（可能在某些設備上無法正常運作）。</string>
     <string name="use_aac_audio">使用 AAC 音訊</string>
     <string name="use_aac_audio_description">使用 AAC 編碼器進行音訊處理以節省頻寬 (實驗性)。</string>
-    <string name="attach_hw_dsp_equalizer">硬體 DSP 等化器觸發器</string>
+    <string name="attach_hw_dsp_equalizer">硬體 DSP 等化器</string>
     <string name="attach_hw_dsp_equalizer_description">在音訊工作階段附加虛擬等化器效果，以在特定車機上強制進行硬體 DSP 路由。如果使用 ViPER4Android / ViperFX 或舊版 Android 上音訊沉悶，請保持停用。</string>
     <string name="audio_volume_offset">音量偏移</string>
     <string name="media_volume_offset">媒體</string>
@@ -321,7 +321,7 @@
     <string name="success">成功</string>
     <string name="failed">失敗</string>
     <string name="failed_start_android_auto">啟動 Android Auto 失敗</string>
-    <string name="failed_self_mode_android10">Google 可能在 Android 10 (AA 16.4+) 上封鎖了自我模式。請參閱 README。</string>
+    <string name="failed_self_mode_android10">Google 可能在 Android 10 (AA 16.4+) 上封鎖了獨立模式。請參閱 README。</string>
     <string name="android_auto_starting">Android Auto 啟動中…</string>
     <string name="connection_interrupted">連線中斷</string>
     <string name="connection_interrupted_detail">正在重試…</string>
@@ -607,7 +607,7 @@
     <string name="renderer_confirm_switch">切換轉譯器</string>
     <string name="renderer_switched_to">轉譯器：%1$s</string>
 
-    <string name="self_mode_overlay_permission_description">為使單獨模式能在背景穩定啟動，請在下一個畫面啟用「顯示在其他應用程式上層」的權限。</string>
+    <string name="self_mode_overlay_permission_description">為讓獨立模式在背景穩定啟動，請在下一個畫面開啟「顯示在其他應用程式上層」權限。</string>
     <string name="delete">刪除</string>
     <string name="night_mode_coordinates">座標</string>
     <string name="geofence_locations_title">位置</string>
