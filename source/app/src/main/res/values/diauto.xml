@@ -96,7 +96,7 @@
     <string name="da_waiting_hotspot">Waiting for the car hotspot</string>
     <string name="da_waiting_hotspot_hint">The car is not advertising yet: Car hotspot mode is selected but the hotspot is off. Turn it on (and pin it) in system settings, come back and tap Connect.</string>
     <string name="da_hotspot_ready">Car hotspot ready</string>
-    <string name="da_hotspot_ready_hint">The car hotspot is on. Tap Connect to start advertising — QPlay never switches the hotspot on or off.</string>
+    <string name="da_hotspot_ready_hint">The car hotspot is on. Join it from your phone, then tap Connect below to start pairing — the PIN will appear here.</string>
     <string name="da_pair">Pair a phone</string>
     <string name="da_no_paired">Pair your phone with the car first. Return here when pairing is complete.</string>
     <string name="da_bluetooth_off">Turn on Bluetooth in the car’s settings to connect your phone.</string>

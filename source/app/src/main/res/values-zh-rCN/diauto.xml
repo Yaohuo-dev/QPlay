@@ -64,7 +64,7 @@
     <string name="da_waiting_hotspot">等待开启车载热点</string>
     <string name="da_waiting_hotspot_hint">车机还没有开始广播：当前是「车载热点」方式，但热点尚未开启。请到系统设置打开并固定热点，返回后点「连接」继续。</string>
     <string name="da_hotspot_ready">车载热点已就绪</string>
-    <string name="da_hotspot_ready_hint">热点已开启，点「连接」开始广播。QPlay 不会自行开关热点。</string>
+    <string name="da_hotspot_ready_hint">热点已开启。用手机连上车机热点，再点下方「连接」开始配对 —— 连接码随后会显示在这里。</string>
     <string name="da_pair">配对手机</string>
     <string name="da_no_paired">请先将手机与车辆配对，完成后返回此处。</string>
     <string name="da_bluetooth_off">请在车辆设置中开启蓝牙以连接手机。</string>

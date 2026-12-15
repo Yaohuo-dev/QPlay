@@ -136,7 +136,17 @@ object DeviceInfoReport {
         line("sdkAdvertise", statusLine(BleAdvertiseStatus.sdkResult, BleAdvertiseStatus.sdkResultAt))
         line("fallbackAdv", statusLine(BleAdvertiseStatus.fallbackResult, BleAdvertiseStatus.fallbackResultAt))
         line("fallbackRunning", BleAdvertiseStatus.fallbackRunning)
-        line("hotspotGate", BleAdvertiseStatus.gateNote ?: "pass")
+        // 0.7.13（MTK 8321 报障实测教训）：旧的 hotspotGate 只读 sticky 记录（上次广播尝试时的判定），
+        // 用户开热点后不刷新 —— 报告出现「界面显示已就绪 + gateNote 车机热点未开启」的自相矛盾，
+        // 分诊时误导。现在三行拆开：建网方式 / 此刻实时闸判定 / 上次广播尝试时的闸判定；
+        // advertiseArmed 用于区分「手机没连是因为还没人点连接」和「点了被拦」。
+        line("transport", if (ApReusePrefs.transport(app) == "ap") "车载热点 (AP)" else "WLAN 直连 (P2P)")
+        val bridge = try {
+            com.andrerinas.openheadunit.App.provide(app).icocaBridge
+        } catch (t: Throwable) { null }
+        line("hotspotGateNow", bridge?.hotspotGateNoteNow() ?: "pass")
+        line("hotspotGateLastTry", BleAdvertiseStatus.gateNote ?: "pass")
+        line("advertiseArmed", bridge?.isAdvertiseArmed() ?: false)
         line("bleSelfTest", BleAdvertiseStatus.selfTestNote ?: "-")
         line("bleHint", "发现靠 BLE 广播(0xFCFB)，与 WiFi 无关；leAdvertiser=NULL 或错误码 5 = 芯片硬件限制")
 
