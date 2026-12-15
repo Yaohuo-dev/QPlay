@@ -35,6 +35,7 @@ import io.github.gcbond.openhc.core.session.WirelessEndReason
 import io.github.gcbond.openhc.core.session.WirelessEvent
 import io.github.gcbond.openhc.core.session.WirelessReceiverConfig
 import io.github.gcbond.openhc.core.session.WirelessReceiverSession
+import io.github.gcbond.openhc.core.session.WirelessOutput
 import io.github.gcbond.openhc.core.session.WirelessRunnerBridge
 import com.qplay.hicar.MediaKeys
 import io.github.gcbond.openhc.platform.bluetooth.BleBeacon
@@ -1006,6 +1007,15 @@ class WirelessController(
          */
         val mic: MicInput = MicInput(app, AUDIO_ID_BASE + id)
         val session: WirelessReceiverSession = WirelessReceiverSession(config, sink, audio, mic)
+
+        init {
+            // 快速回连（0.3.6 移植，2026-12-15）：认证通过才记住通道号——连上不等于通道对（撞上系统服务通道 1 秒就被关），
+            // 记住真正跑通握手的那一个，下次回连直接按它连，跳过 SDP（避开同 UUID 的鸿蒙 Nearby 记录，修「认证失败 Peer(1)」）。
+            session.onControlChannelWorked = { address, channel ->
+                wirelessPrefs.rememberChannel(address, channel)
+                Log.i(TAG, "[$id] 记住手机的通道 $channel（${MacText.mask(address)}），下次回连直连")
+            }
+        }
         private val results = RunnerResults()
         val executor = WirelessPlatformExecutor(
             openRfcomm = { name, uuid, events -> RfcommServer(adapter, name, uuid, events, "OpenHC-Rfcomm-$id") },
@@ -1038,12 +1048,28 @@ class WirelessController(
             onEvent = { event -> onWirelessEvent(this, event) },
             log = { Log.i(TAG, "[$id] $it") },
         )
-        val bridge: WirelessRunnerBridge = WirelessRunnerBridge(
-            session,
-            reconnect?.let { target -> { now: Long -> session.startReconnect(target.address, target.name, now) } }
-                ?: dial?.let { target -> { now: Long -> session.startWithDial(target.address, target.name, now) } }
-                ?: session::start,
-        ) { output -> executor.execute(output) }
+        // 快速回连（0.3.6 移植，2026-12-15）：有记住的通道号就直连，跳过 SDP——
+        // 同 UUID 上还有鸿蒙 Nearby 的记录，按 UUID 查会连错（连错服务就是「认证失败 Peer(1)」）。
+        val begin: (Long) -> List<WirelessOutput> = when {
+            reconnect != null -> {
+                val target = reconnect!!
+                val known = wirelessPrefs.channel(target.address).takeIf { ch -> ch > 0 }
+                val starter: (Long) -> List<WirelessOutput> = { now: Long ->
+                    if (known != null) Log.i(TAG, "[$id] 快速回连：按记住的通道 $known 直连（跳过 SDP）")
+                    session.startReconnect(target.address, target.name, now, known)
+                }
+                starter
+            }
+            dial != null -> {
+                val target = dial!!
+                val known = wirelessPrefs.channel(target.address).takeIf { ch -> ch > 0 }
+                val starter: (Long) -> List<WirelessOutput> =
+                    { now: Long -> session.startWithDial(target.address, target.name, now, known) }
+                starter
+            }
+            else -> session::start
+        }
+        val bridge: WirelessRunnerBridge = WirelessRunnerBridge(session, begin) { output -> executor.execute(output) }
         val runner: SocketRunner = SocketRunner(
             bridge,
             { event -> onProtocolEvent(this, event) },
@@ -1132,6 +1158,12 @@ class WirelessController(
                     current.phoneSeen = true
                     current.phoneAddress = event.address
                     current.beacon?.stop("手机经蓝牙连上了")
+                }
+                // 快速回连（0.3.6 移植，2026-12-15）：手机端 App 重启过、通道号变了。忘掉它，
+                // 这次按 SDP 连上后会重新记一个新的。
+                is WirelessEvent.RememberedChannelStale -> {
+                    Log.i(TAG, "[${current.id}] 记住的通道 ${event.channel} 已失效（${MacText.mask(event.address)}），忘掉")
+                    wirelessPrefs.forgetChannel(event.address)
                 }
                 is WirelessEvent.Ended -> current.beacon?.stop("连接结束")
                 else -> Unit
