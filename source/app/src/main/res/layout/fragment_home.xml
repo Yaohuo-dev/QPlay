@@ -1045,6 +1045,18 @@
                     android:textColor="@color/da_text"
                     android:textSize="22sp"
                     android:textStyle="bold" />
+
+                <!-- QQ 群（0.7.12 用户要求）：放在 ADB 端口下面，报障/交流用；长按可选中复制群号。 -->
+                <TextView
+                    android:id="@+id/home_qq_group"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:fontFamily="monospace"
+                    android:text="@string/home_qq_group"
+                    android:textColor="@color/da_muted"
+                    android:textIsSelectable="true"
+                    android:textSize="16sp" />
             </LinearLayout>
 
             <LinearLayout
