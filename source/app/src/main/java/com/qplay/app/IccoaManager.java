@@ -1914,6 +1914,10 @@ public class IccoaManager {
                     log("★ onInitSuccess()");
                     sdkReady = true;
                     sdkInitialized = true;   // ★ init-once 守门
+                    // 0.7.18：USB 插拔监测点 + 主动授权请求随 SDK 就绪注册（不依赖 AapService 自启开关）。
+                    // 拆包对照 CarLink 2.0：它有 UsbPlugForwarder 主动调 requestPermission() 弹系统授权框；
+                    // 我们注入的 SDK 没这条路径，定制 ROM 上 perms 一直 false、认线卡死。
+                    com.qplay.app.UsbPlugMonitor.ensureRegistered(appCtx);
                     // ★ AOA 启动守护（issue #1）：startServices 里的 startAOAConnectManager
                     //   已被 dex 补丁 NOP（32 位 Android ≤6 上 libusbio 加载失败会启动即崩）。
                     //   这里先同步探测，可加载才在专用线程恢复 AOA 并开 USB 检测。
