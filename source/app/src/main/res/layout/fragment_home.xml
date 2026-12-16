@@ -1057,6 +1057,17 @@
                     android:textColor="@color/da_muted"
                     android:textIsSelectable="true"
                     android:textSize="16sp" />
+
+                <!-- 报障日志指引（0.7.14）：有线/无线连不上都有日志，指到设置→设备信息导出。 -->
+                <TextView
+                    android:id="@+id/home_log_guide"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:lineSpacingExtra="3dp"
+                    android:text="@string/home_log_guide"
+                    android:textColor="@color/da_muted"
+                    android:textSize="13sp" />
             </LinearLayout>
 
             <LinearLayout
