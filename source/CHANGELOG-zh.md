@@ -1,6 +1,6 @@
-# QPlay 0.7.18（iCAR03 fork）— 2026-12-16
+# QPlay 0.8.0（iCAR03 fork）— 2026-12-16
 
-- **补上主动 USB 授权请求**（拆包对照 CarLink 2.0 找出的机制差异）：CarLink 有 `UsbPlugForwarder` 在设备接入时主动调 `UsbManager.requestPermission()` → 系统弹「要允许…访问…吗？」框 → 用户点允许 → 权限到手。我们注入的 SDK 从头到尾没调过 `requestPermission`，只靠清单 USB 过滤器自动授权——标准 ROM（如 VIVO 车友）通，定制 ROM（OPPO 车友那台 Android 9 test-keys）不通（perms 一直 false、不弹框、认线卡死）。现在 `UsbPlugMonitor` 接入无权限时主动调 `requestPermission()`，跟 CarLink 同款；监测点改由 SDK 就绪时幂等注册，不依赖「开机自启 / 亮屏自启」开关。
+- **补上主动 USB 授权请求**（拆包对照 CarLink 2.0 找出的机制差异）：CarLink 有 `UsbPlugForwarder` 在设备接入时主动调 `UsbManager.requestPermission()` → 系统弹「要允许…访问…吗？」框 → 用户点允许 → 权限到手。我们注入的 SDK 从头到尾没调过 `requestPermission`，只靠清单 USB 过滤器自动授权——标准 ROM（如 VIVO 车友）通，定制 ROM（OPPO 车友那台 Android 9 test-keys）不通（perms 一直 false、不弹框、认线卡死）。现在 `UsbPlugMonitor` 接入无权限时主动调 `requestPermission()`，跟 CarLink 同款；监测点改由 SDK 就绪时幂等注册，不依赖「开机自启 / 亮屏自启」开关。作者实测比亚迪车机正常。
 
 # QPlay 0.7.17（iCAR03 fork）— 2026-12-16
 
