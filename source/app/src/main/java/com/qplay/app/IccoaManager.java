@@ -1798,6 +1798,14 @@ public class IccoaManager {
             if (usbLinkActive()) {
                 log("启动：有线档 → 不广播，只开 USB 检测（等插入数据线）");
                 enableUsbTransport();
+                // 0.8.1：车机杀进程 / 返回桌面再回来时，手机往往还插着 —— 不再干等轮询，
+                // 主动补调一次 AOA（restoreAoa 幂等），复现手动「连接」的效果。条件就是记忆里
+                // 那两条：生效的有线档（usbLinkPreferred 且 libusbio 可用）AND 手机此刻插着
+                // AND 没有活跃会话（会话活着时重启栈是多余动作）。
+                if (!isSessionActive() && usbDeviceAttached()) {
+                    log("有线档：手机仍插着 → 主动触发 AOA 重连（上次用的就是有线）");
+                    startAoaGuardThread();
+                }
                 return;
             }
             log("重启：SDK 已初始化，仅重新广播");
@@ -2700,6 +2708,17 @@ public class IccoaManager {
      * 偏好本身不改（设置页仍显示用户的选择）。
      */
     private boolean usbLinkActive() { return usbLinkPreferred() && !usbioBroken; }
+
+    /** 手机此刻是否插在车机上（UsbManager 设备列表非空）；纯读取、无副作用。 */
+    private boolean usbDeviceAttached() {
+        try {
+            android.hardware.usb.UsbManager um = (android.hardware.usb.UsbManager)
+                    appCtx.getSystemService(Context.USB_SERVICE);
+            return um != null && !um.getDeviceList().isEmpty();
+        } catch (Throwable t) {
+            return false;
+        }
+    }
 
     /** 供界面判断「有线档拔线后等插回」这一态（对应界面 Phase.AwaitingUsb）。 */
     public boolean isUsbAwaitingPlug() { return usbSuspendAwaitingReplug; }
