@@ -21,7 +21,10 @@
     <string name="home_carlink_guide">手机连接指南</string>
     <string name="home_carlink_oppo">OPPO：只能使用「Wi-Fi 直连」模式。打开手机蓝牙 → 与车机配对 → 关闭车机热点 → 在 Car+ 中选择连接车机。</string>
     <string name="home_carlink_xiaomi">小米 CarWith：到手机「设置 → 连接与提示」打开 → 与车机蓝牙配对 → 关闭车机热点（使用 Wi-Fi 直连）→ 即可使用。</string>
-    <string name="home_carlink_all_android">理论上所有安卓手机都可以连接本车机。</string>
+    <string name="home_carlink_all_android">CarLink 同时支持无线和 USB 有线两种方式（用上方「连接方式」Tab 切换）；理论上所有安卓手机都能连本车机。</string>
+    <!-- 0.7.14 用户要求：有线指南——必须插车机 USB 数据口；手机弹出 USB 调试/文件共享才算有效连接，充电口不算。 -->
+    <string name="home_carlink_wired">有线：用数据线把手机插到车机的 USB 数据口（只充电的口不通数据，连不上）。</string>
+    <string name="home_carlink_wired_check">插好后手机会弹出「USB 调试 / 传输文件」等提示 —— 弹了才算有效连接；没弹就换个 USB 口或换根数据线。</string>
     <!-- 手机连接指南按模式区分（0.7.1 用户要求）：CarPlay→iPhone，HiCar→华为/荣耀。 -->
     <string name="home_carplay_iphone">iPhone：无需安装任何 App。先在 iPhone「设置 → 蓝牙」与车机配对。</string>
     <string name="home_carplay_wireless">无线：让 iPhone 连上车机热点（或 WLAN 直连），CarPlay 会自动发现车机；也可用 USB 数据线连接。</string>

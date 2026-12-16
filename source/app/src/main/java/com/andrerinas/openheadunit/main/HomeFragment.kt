@@ -1401,8 +1401,15 @@ class HomeFragment : Fragment() {
             }
             else -> {
                 title.text = "$base · CarLink"
-                line1.setText(R.string.home_carlink_oppo)
-                line2.setText(R.string.home_carlink_xiaomi)
+                // 0.7.14：指南跟随「无线/有线」Tab —— 有线档给 USB 数据口 + 手机弹窗验证指引，
+                // 无线档保留原有 OPPO / 小米步骤；两种方式都支持的说明固定在第三行。
+                if (app.settings.usbLinkPreferred) {
+                    line1.setText(R.string.home_carlink_wired)
+                    line2.setText(R.string.home_carlink_wired_check)
+                } else {
+                    line1.setText(R.string.home_carlink_oppo)
+                    line2.setText(R.string.home_carlink_xiaomi)
+                }
                 line3.setText(R.string.home_carlink_all_android)
             }
         }
@@ -1526,6 +1533,7 @@ class HomeFragment : Fragment() {
                 view?.findViewById<View>(R.id.carlink_hotspot_config)?.visibility =
                     if (wantUsb) View.GONE else View.VISIBLE
                 app.icocaBridge.switchLinkChannel(wantUsb)
+                updateGuideCard()
                 // CarLife 之前完全没接这个 Tab：切了链路 CarLife 会话照旧跑在旧链路上，
                 // 用户看到的就是「切换无线和有线没区别」（2026-12-03）。这里把旧会话断掉，
                 // 回到投屏页会按新档位重新 startConnect。

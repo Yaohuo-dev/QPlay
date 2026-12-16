@@ -53,7 +53,10 @@
     <string name="home_carlink_guide">PHONE SETUP GUIDE</string>
     <string name="home_carlink_oppo">OPPO: Wi-Fi Direct only. Turn on phone Bluetooth -> pair with the car -> turn the car hotspot OFF -> pick the car in Car+.</string>
     <string name="home_carlink_xiaomi">Xiaomi CarWith: enable it in Settings -> Connection &amp; sharing -> pair with the car over Bluetooth -> turn the car hotspot OFF (Wi-Fi Direct) -> connect.</string>
-    <string name="home_carlink_all_android">In principle, any Android phone can connect to this head unit.</string>
+    <string name="home_carlink_all_android">CarLink works both wireless and over USB (switch with the connection-mode tabs above). In principle, any Android phone can connect to this head unit.</string>
+    <!-- 0.7.14: wired guide - use the car's USB data port; the phone's USB popup confirms a valid data connection. -->
+    <string name="home_carlink_wired">Wired: with a data cable, plug the phone into a USB data port of the car. Charge-only ports carry no data and will not connect.</string>
+    <string name="home_carlink_wired_check">After plugging in, the phone should pop up USB debugging / file-transfer options - that popup is what confirms a valid connection. No popup: try another USB port or another data cable.</string>
     <!-- Per-mode phone setup guide (0.7.1): CarPlay -> iPhone, HiCar -> Huawei/Honor. -->
     <string name="home_carplay_iphone">iPhone: nothing to install. Pair the iPhone with the car under Settings → Bluetooth first.</string>
     <string name="home_carplay_wireless">Wireless: join the car hotspot (or WLAN Direct) from the iPhone and CarPlay will discover the car; a USB cable also works.</string>
