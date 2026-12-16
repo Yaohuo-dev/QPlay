@@ -439,6 +439,10 @@ class HiCarActivity : ComponentActivity() {
         onBackPressedDispatcher.addCallback(this) {
             if (com.qplay.app.floating.ProjectionExit.backToDesktop(this@HiCarActivity)) return@addCallback
             when {
+                // projectOnly 页没有停止按钮（2026-12-16 用户反馈）：返回即停当前活跃会话，
+                // 再 finish —— 否则没有别的入口能停掉后台有线会话。
+                projectOnly && wired.state.value.active -> wired.stop()
+                projectOnly && wireless.state.value.active -> wireless.stop()
                 mode == Mode.WIRED && wired.state.value.active -> wired.stop()
                 mode == Mode.WIRELESS && wireless.state.value.active -> wireless.stop()
                 else -> finish()
@@ -447,18 +451,21 @@ class HiCarActivity : ComponentActivity() {
 
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                launch { wired.state.collect { if (mode == Mode.WIRED) renderWired(it) } }
-                launch { wireless.state.collect { if (mode == Mode.WIRELESS) renderWireless(it) } }
-                launch { wired.decoder.collect { if (mode == Mode.WIRED) attachDecoder(it) } }
-                launch { wireless.decoder.collect { if (mode == Mode.WIRELESS) attachDecoder(it) } }
+                // 2026-12-16：采集条件从「当前 Mode」改为「该链路自己是否活跃」——
+                // projectOnly 页模式只随进入时活跃的那条链路选，之后另一条（如无线）转活跃时
+                // 若仍按 Mode 过滤，有线会话的画面/触摸会被误断。两条都活跃时以 Mode 决定归属。
+                launch { wired.state.collect { if (mode == Mode.WIRED || (projectOnly && it.active)) renderWired(it) } }
+                launch { wireless.state.collect { if (mode == Mode.WIRELESS || (projectOnly && it.active)) renderWireless(it) } }
+                launch { wired.decoder.collect { if (mode == Mode.WIRED || (projectOnly && wired.state.value.active)) attachDecoder(it) } }
+                launch { wireless.decoder.collect { if (mode == Mode.WIRELESS || (projectOnly && wireless.state.value.active)) attachDecoder(it) } }
                 launch {
                     wired.touchResets.collect { key ->
-                        if (key != 0 && mode == Mode.WIRED) projection.resetTouches()
+                        if (key != 0 && (mode == Mode.WIRED || projectOnly)) projection.resetTouches()
                     }
                 }
                 launch {
                     wireless.touchResets.collect { key ->
-                        if (key != 0 && mode == Mode.WIRELESS) projection.resetTouches()
+                        if (key != 0 && (mode == Mode.WIRELESS || projectOnly)) projection.resetTouches()
                     }
                 }
             }
@@ -466,13 +473,18 @@ class HiCarActivity : ComponentActivity() {
 
         switchMode(
             when {
+                // 纯投屏页模式跟随实际活跃链路（2026-12-16 修复有线卡屏）：
+                // 之前固定选无线 —— 首页从有线会话跳进来时，触摸投给 wireless.sendInput（无线没在跑，
+                // 输入被丢）、decoder 只采 wireless.decoder（画面冻结）、声音出口也接不上，
+                // 表现就是「有画面但卡死、没声、摸不了」。有线在跑必须选有线。
+                projectOnly && wired.state.value.active -> Mode.WIRED
                 projectOnly -> Mode.WIRELESS
                 intent?.getBooleanExtra(EXTRA_WIRED, true) == false -> Mode.WIRELESS
                 else -> Mode.WIRED
             },
         )
 
-        // 已插好线就直接开始，否则等用户点按钮（只对有线生效；纯投屏页由首页负责开始）。
+        // 纯投屏页：会话已在后台由首页起好，这里不再自动开始（无线也不 checkPlug）。
         if (!projectOnly) wired.checkPlug { plugged ->
             if (plugged && !autoStartOffered && mode == Mode.WIRED) {
                 autoStartOffered = true
