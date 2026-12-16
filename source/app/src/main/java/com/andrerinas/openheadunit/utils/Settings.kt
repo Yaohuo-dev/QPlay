@@ -963,6 +963,18 @@ class Settings(private val context: Context) {
         get() = prefs.getBoolean("listen-for-usb-devices", true)
         set(value) { prefs.edit().putBoolean("listen-for-usb-devices", value).apply() }
 
+    /**
+     * USB 自动拉起忽略列表（0.7.17）：插线自动拉起改成 CarLink 同款「按设备类别匹配」后，
+     * U 盘之类也会拉起应用；在这里登记的设备（"vid:pid" 小写十六进制，如 "0781:5583"）
+     * 插上时不跳转、不打扰。设置 → 自动连接 → USB 拉起忽略列表 里勾选。
+     */
+    var ignoredUsbDevices: Set<String>
+        get() = prefs.getStringSet("usb-ignore-devices", emptySet()) ?: emptySet()
+        set(value) { prefs.edit().putStringSet("usb-ignore-devices", value).apply() }
+
+    fun isUsbDeviceIgnored(vendorId: Int, productId: Int): Boolean =
+        String.format(java.util.Locale.US, "%04x:%04x", vendorId, productId) in ignoredUsbDevices
+
     var showToastMessages: Boolean
         get() = prefs.getBoolean("show-toast-messages", true)
         set(value) { prefs.edit().putBoolean("show-toast-messages", value).apply() }

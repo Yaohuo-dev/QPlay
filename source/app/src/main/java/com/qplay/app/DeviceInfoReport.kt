@@ -178,6 +178,11 @@ object DeviceInfoReport {
         line("usbLinkPref", try {
             com.andrerinas.openheadunit.App.provide(app).settings.usbLinkPreferred
         } catch (t: Throwable) { "? ($t)" })
+        line("usbIgnore", try {
+            com.andrerinas.openheadunit.App.provide(app).settings.ignoredUsbDevices
+        } catch (t: Throwable) { emptySet<String>() }.let { s ->
+            if (s.isEmpty()) "none" else s.sorted().joinToString(",")
+        })
         line("usbHostFeature", try {
             app.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_USB_HOST)
         } catch (t: Throwable) { "? ($t)" })

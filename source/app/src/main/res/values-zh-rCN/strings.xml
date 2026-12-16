@@ -164,6 +164,11 @@
 
     <string name="listen_for_usb_devices_label">监听 USB 设备</string>
     <string name="listen_for_usb_devices_description">在插入 USB 设备时显示 Android 系统提示。</string>
+    <string name="usb_ignore_list_label">USB 拉起忽略列表</string>
+    <string name="usb_ignore_none">未设置（先把设备插上，再来这里勾选）</string>
+    <string name="usb_ignore_count_fmt">已忽略 %d 台设备</string>
+    <string name="usb_ignore_no_devices">当前没有检测到 USB 设备——先把要忽略的设备（如 U 盘）插上，再回来勾选。</string>
+    <string name="select_usb_ignore_device">选择插线时不拉起应用的设备</string>
     <string name="show_toast_messages">显示状态提示 (Toast)</string>
     <string name="show_toast_messages_description">连接、断开和切换模式时显示状态提示。</string>
     <string name="auto_start_usb_label">插入 USB 时自动启动</string>
