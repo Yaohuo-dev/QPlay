@@ -191,10 +191,20 @@ object DeviceInfoReport {
             if (at > 0L) "registered @" + SimpleDateFormat("HH:mm:ss", Locale.US).format(Date(at))
             else "NOT registered (AapService 未运行)"
         })
-        line("aoaReceiver", try {
+        // CarLink 有线的 AOA 栈在注入的 SDK dex 里（com.ucar.connect.aoa.*），CarLife 有线用的是
+        // 本仓自带 com.baidu.carlifevehicle.connect.* —— 0.7.16 首版读错栈：CarLink 有线待机时
+        // SDK 侧轮询明明是活的（journal 里 UCar_AOAConnectThread Created），报告却显示 false，
+        // 会把排查引向「轮询没起」。SDK 类不在编译期 classpath，只能按类名反射；接收器实例
+        // 不挂在 AOAHostSetup 上（这个构建它自带 mRegistered 标志），要在几个候选类里扫。
+        val sdkAoa = sdkAoaState()
+        line("sdkAoa", when {
+            sdkAoa == null -> "n/a (SDK 未注入)"
+            else -> "receiver=${sdkAoa.first} poller=${sdkAoa.second}  ← CarLink 有线认线就看这两个"
+        })
+        line("clAoaReceiver", try {
             com.baidu.carlifevehicle.connect.AOAHostSetup.getInstance().isUsbReceiverRegistered()
         } catch (t: Throwable) { "? ($t)" })
-        line("aoaPoller", try {
+        line("clAoaPoller", try {
             com.baidu.carlifevehicle.connect.AOAConnectManager.getInstance().isConnectThreadRunning()
         } catch (t: Throwable) { "? ($t)" })
         val usbDevices = try {
@@ -300,6 +310,87 @@ object DeviceInfoReport {
 
         sb.append('\n').append("--- end of device info ---\n")
         return sb.toString()
+    }
+
+    /**
+     * SDK 单例（AOAConnectManager / AOAHostSetup）探测：先试 getInstance()，没有就找
+     * 「静态字段且类型是自身」的兜底（SDK 构建差异下 getInstance 可能被改名/内联）。
+     */
+    private fun singletonOf(cls: Class<*>): Any = try {
+        cls.getMethod("getInstance").invoke(null)
+    } catch (_: Throwable) {
+        cls.declaredFields.firstOrNull { f ->
+            java.lang.reflect.Modifier.isStatic(f.modifiers) && f.type == cls
+        }?.let { it.isAccessible = true; it.get(null) }
+            ?: throw NoSuchMethodException("${cls.name}.getInstance")
+    }
+
+    /**
+     * CarLink 有线（ICCOA 注入 dex 里 com.ucar.connect.aoa.*）的认线栈实况。
+     *
+     * @return null = SDK 未注入/类名漂移；first = 接收器是否注册（null = 实例不可达，
+     * 以 SDK 日志 registerReceiver 为准）；second = 扫描轮询线程是否活着。
+     */
+    private fun sdkAoaState(): Pair<Boolean?, Boolean>? = try {
+        val mgrCls = Class.forName("com.ucar.connect.aoa.AOAConnectManager")
+        val mgr = singletonOf(mgrCls)
+        val thread = mgrCls.getDeclaredField("mAOAConnectThread").let {
+            it.isAccessible = true; it.get(mgr) as? Thread
+        }
+        val hostCls = Class.forName("com.ucar.connect.aoa.AOAHostSetup")
+        val host = singletonOf(hostCls)
+        val holders = mutableListOf(mgr to mgrCls, host to hostCls)
+        try {
+            val cmCls = Class.forName("com.ucar.connect.ConnectManager")
+            holders.add(singletonOf(cmCls) to cmCls)
+        } catch (_: Throwable) {
+        }
+        Pair(receiverRegistered(holders), thread?.isAlive == true)
+    } catch (t: Throwable) {
+        null
+    }
+
+    /**
+     * SDK 的 AOAAccessoryReceiver 实例不固定挂在哪个类上（AOAHostSetup 里没有）：
+     * 先在候选类的实例字段里按类型扫，找不到再扫静态字段；找到后优先读它自带的
+     * mRegistered 标志（这个构建的接收器自己记录注册状态）。
+     */
+    private fun receiverRegistered(holders: List<Pair<Any, Class<*>>>): Boolean? {
+        val rxType = "com.ucar.connect.aoa.AOAAccessoryReceiver"
+        var rx: Any? = null
+        for ((inst, cls) in holders) {
+            for (f in cls.declaredFields) {
+                if (f.type.name == rxType) {
+                    f.isAccessible = true
+                    (f.get(inst) as? Any)?.let { rx = it }
+                }
+            }
+        }
+        if (rx == null) {
+            for (name in listOf(rxType, "com.ucar.connect.aoa.AOAHostSetup",
+                            "com.ucar.connect.aoa.AOAConnectManager", "com.ucar.connect.ConnectManager")) {
+                val c = try {
+                    Class.forName(name)
+                } catch (_: Throwable) {
+                    continue
+                }
+                for (f in c.declaredFields) {
+                    if (f.type.name == rxType && java.lang.reflect.Modifier.isStatic(f.modifiers)) {
+                        f.isAccessible = true
+                        (f.get(null) as? Any)?.let { rx = it }
+                    }
+                }
+            }
+        }
+        val instance = rx ?: return null
+        return try {
+            instance.javaClass.getDeclaredField("mRegistered").let {
+                it.isAccessible = true
+                it.get(instance) as? Boolean ?: true
+            }
+        } catch (_: Throwable) {
+            true   // 找不到 mRegistered：实例存在就当已注册
+        }
     }
 
     /** 只读文件尾部 [size] 字节：日志上万行，连接失败往往在最后，整份读太浪费。 */
