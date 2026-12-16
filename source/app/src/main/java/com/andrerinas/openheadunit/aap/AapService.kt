@@ -365,6 +365,16 @@ class AapService : Service() {
         )
         AppLog.i("Registered dynamic BT link monitor (ACL 连/断 + A2DP/HFP)")
 
+        // USB 插拔观测（0.7.14）：ICCOA 有线检测在 SDK 内部，插没插上线报表里之前是空白。
+        // 动态注册接 ATTACH/DETACH，连 VID/PID 和当前档位一起进日志 —— 没有接入事件
+        // 基本就是口/线不通数据（充电口/充电线），有事件但没连上才是协议侧问题。
+        ContextCompat.registerReceiver(
+            this, com.qplay.app.UsbPlugMonitor(),
+            com.qplay.app.UsbPlugMonitor.filter(),
+            ContextCompat.RECEIVER_EXPORTED
+        )
+        AppLog.i("Registered dynamic USB plug monitor (接入/拔出 + VID/PID + 当前档位)")
+
         // Wake detection receiver: catches SCREEN_ON, SCREEN_OFF, POWER_CONNECTED,
         // and all known OEM boot/ACC intents. Enables hibernate wake detection on
         // Quick Boot head units where BOOT_COMPLETED never fires.
