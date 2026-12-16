@@ -1,3 +1,11 @@
+# QPlay 0.7.14（iCAR03 fork）— 2026-12-16
+
+- **CarPlay 老安卓兼容（移植自 DiPlay-Legacy-Android，GPL-3.0）**：面向 Android 7.0 以下的精简车机 ROM，补齐老系统缺失的 USB 与媒体 API，避免一调用就崩。
+  - USB：API 21 以下用 `controlTransfer` 下发配置/接口，API 26 以下改用旧版 `queue` / `requestWait`。
+  - 音频：先用 `AudioTrack` / `AudioRecord` / `MediaCodec` 探测本机真正支持的 PCM 采样率与 Opus 能力，`/info` 按实测结果宣告；缺少硬件 Opus 解码时改用纯 Java 的 Concentus；缺硬件 Opus 编码时不宣告 Opus 输入；老系统的 `AudioTrack` 构造走兼容分支。
+  - 视频：API 21 以下用已废弃的 `inputBuffers` / `outputBuffers` 访问 `MediaCodec` 缓冲，并区分软/硬件解码器名。
+  - 仍以 Android 7.0+ 为整体支持基线；本版为后续老车机适配打基础，尚未在 Android 6 及以下真机回归。
+
 # QPlay 0.7.9（iCAR03 fork）— 2026-12-15
 
 - **CarLink 语音助手音量修复**：语音助手那一路音轨原来固定用 `USAGE_ASSISTANT`，安卓 8.0 以下的车机上它被映射到 `STREAM_SYSTEM` 音量档（实测比音乐小一大截），老系统回退到媒体用途（移植自 OpenHC 39f0df4 的教训）。
