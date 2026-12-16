@@ -53,9 +53,9 @@
     <string name="home_log_guide">Can not connect? Open Settings -> View device info and copy/share the report (it includes the last connection log), then post it in the group.</string>
     <!-- 手机连接指南（iCAR03，2026-11-28）：OPPO/通用 + 小米 CarWith。 -->
     <string name="home_carlink_guide">PHONE SETUP GUIDE</string>
-    <string name="home_carlink_oppo">OPPO: Wi-Fi Direct only. Turn on phone Bluetooth -> pair with the car -> turn the car hotspot OFF -> pick the car in Car+.</string>
+    <string name="home_carlink_oppo">OPPO wireless: Car+ supports Wi-Fi Direct only (no car hotspot). Turn on phone Bluetooth -> pair with the car -> turn the car hotspot OFF -> pick the car in Car+.</string>
     <string name="home_carlink_xiaomi">Xiaomi CarWith: enable it in Settings -> Connection &amp; sharing -> pair with the car over Bluetooth -> turn the car hotspot OFF (Wi-Fi Direct) -> connect.</string>
-    <string name="home_carlink_all_android">CarLink works both wireless and over USB (switch with the connection-mode tabs above). In principle, any Android phone can connect to this head unit.</string>
+    <string name="home_carlink_all_android">Every Android phone (OPPO included) can connect over USB; for wireless, follow the steps below.</string>
     <!-- 0.7.14: wired guide - use the car's USB data port; the phone's USB popup confirms a valid data connection. -->
     <string name="home_carlink_wired">Wired: with a data cable, plug the phone into a USB data port of the car. Charge-only ports carry no data and will not connect.</string>
     <string name="home_carlink_wired_check">After plugging in, the phone should pop up USB debugging / file-transfer options - that popup is what confirms a valid connection. No popup: try another USB port or another data cable.</string>

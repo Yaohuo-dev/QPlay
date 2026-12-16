@@ -1382,27 +1382,36 @@ class HomeFragment : Fragment() {
     private fun updateGuideCard() {
         val v = view ?: return
         val title = v.findViewById<TextView>(R.id.guide_title) ?: return
+        val line0 = v.findViewById<TextView>(R.id.guide_line0)
         val line1 = v.findViewById<TextView>(R.id.guide_line1) ?: return
         val line2 = v.findViewById<TextView>(R.id.guide_line2) ?: return
         val line3 = v.findViewById<TextView>(R.id.guide_line3) ?: return
         val base = getString(R.string.home_carlink_guide)
+        // 总述行（白字）默认收起，只有 CarLink 档用
+        line0?.visibility = View.GONE
         when {
             hicarSelected -> {
                 title.text = "$base · HiCar"
                 line1.setText(R.string.home_hicar_huawei)
                 line2.setText(R.string.home_hicar_connect)
                 line3.setText(R.string.home_hicar_tip)
+                line3.visibility = View.VISIBLE
             }
             currentMode == ProjectionMode.CARPLAY -> {
                 title.text = "$base · CarPlay"
                 line1.setText(R.string.home_carplay_iphone)
                 line2.setText(R.string.home_carplay_wireless)
                 line3.setText(R.string.home_carplay_tip)
+                line3.visibility = View.VISIBLE
             }
             else -> {
                 title.text = "$base · CarLink"
                 // 0.7.14：指南跟随「无线/有线」Tab —— 有线档给 USB 数据口 + 手机弹窗验证指引，
-                // 无线档保留原有 OPPO / 小米步骤；两种方式都支持的说明固定在第三行。
+                // 无线档保留原有 OPPO / 小米步骤。
+                // 0.7.14 后：支持范围总述提到最上面（白字），避免 OPPO 用户看到「Wi-Fi 直连」
+                // 以为不能用 USB 有线；有线档第一行也是这句，实际指引在后两行。
+                line0?.visibility = View.VISIBLE
+                line0?.setText(R.string.home_carlink_all_android)
                 if (app.settings.usbLinkPreferred) {
                     line1.setText(R.string.home_carlink_wired)
                     line2.setText(R.string.home_carlink_wired_check)
@@ -1410,7 +1419,7 @@ class HomeFragment : Fragment() {
                     line1.setText(R.string.home_carlink_oppo)
                     line2.setText(R.string.home_carlink_xiaomi)
                 }
-                line3.setText(R.string.home_carlink_all_android)
+                line3.visibility = View.GONE
             }
         }
     }

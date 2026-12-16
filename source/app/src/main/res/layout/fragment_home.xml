@@ -1089,6 +1089,19 @@
                     android:textColor="@color/da_accent"
                     android:textSize="12sp" />
 
+                <!-- 渠道/机型支持总述（0.7.14 用户要求）：放最上面、白字，避免 OPPO 用户
+                     看到「Wi-Fi 直连」就以为不能用 USB 有线。仅 CarLink 档显示。 -->
+                <TextView
+                    android:id="@+id/guide_line0"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:lineSpacingExtra="4dp"
+                    android:text="@string/home_carlink_all_android"
+                    android:textColor="@color/da_text"
+                    android:textSize="14sp"
+                    android:visibility="gone" />
+
                 <TextView
                     android:id="@+id/guide_line1"
                     android:layout_width="match_parent"
