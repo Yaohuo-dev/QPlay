@@ -208,6 +208,16 @@ public class AOAHostSetup {
         registerUsbReceiver();
     }
 
+    /**
+     * USB 插拔 / 授权接收器是否已注册（0.7.16 报障分诊用）。
+     *
+     * <p>另一条有线入口 {@code AOAConnectThread} 是 1 秒轮询 {@code getDeviceList()}，不怕丢广播；
+     * 这条接的是插拔瞬间 —— 它没注册时，插线事件只能靠轮询兜底，日志里也就少了「接入」那一行。
+     */
+    public boolean isUsbReceiverRegistered() {
+        return mAccessoryReceiver != null;
+    }
+
     /** USB 插拔 / 授权结果接收器；重复调用无副作用。 */
     private void registerUsbReceiver() {
         if (mAccessoryReceiver != null || mContext == null) {

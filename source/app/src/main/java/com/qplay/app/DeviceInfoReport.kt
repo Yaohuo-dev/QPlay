@@ -163,6 +163,59 @@ object DeviceInfoReport {
         })
         line("hint", "SDK init needs API 23+; API<26 uses Base64 shim; 32-bit forces 2.4G.")
 
+        section("USB")
+        // 0.7.16（QQ 群报障「OPPO 车联有线死活检测不到」，用户反证同车同口的 CarPlay 与魔改版
+        // CarLink 都能用 → 物理层排除）：CarLink 有线认线靠 AOAConnectThread 每秒读
+        // UsbManager.getDeviceList()，这条链路没跑起来时日志里连一行都没有，与「车机根本没枚举
+        // 到手机」完全同形，两种处置截然不同。这里把此刻实况摄进报告（纯读取、不动也不申请 USB
+        // 权限）：先看 deviceCount，再看三条入口各自在不在跑，最后看每台设备的 hasPermission
+        // （无权限 = 系统看见了、但应用碰不到）。
+        val usbManager = try {
+            app.getSystemService(Context.USB_SERVICE) as? android.hardware.usb.UsbManager
+        } catch (t: Throwable) {
+            null
+        }
+        line("usbLinkPref", try {
+            com.andrerinas.openheadunit.App.provide(app).settings.usbLinkPreferred
+        } catch (t: Throwable) { "? ($t)" })
+        line("usbHostFeature", try {
+            app.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_USB_HOST)
+        } catch (t: Throwable) { "? ($t)" })
+        line("usbioLoad", try {
+            System.loadLibrary("usbio")
+            "OK"
+        } catch (t: Throwable) {
+            "FAIL (${t.javaClass.simpleName}) -> 有线档降级为不可用"
+        })
+        line("plugMonitor", UsbPlugMonitor.registeredAt.let { at ->
+            if (at > 0L) "registered @" + SimpleDateFormat("HH:mm:ss", Locale.US).format(Date(at))
+            else "NOT registered (AapService 未运行)"
+        })
+        line("aoaReceiver", try {
+            com.baidu.carlifevehicle.connect.AOAHostSetup.getInstance().isUsbReceiverRegistered()
+        } catch (t: Throwable) { "? ($t)" })
+        line("aoaPoller", try {
+            com.baidu.carlifevehicle.connect.AOAConnectManager.getInstance().isConnectThreadRunning()
+        } catch (t: Throwable) { "? ($t)" })
+        val usbDevices = try {
+            usbManager?.deviceList?.values?.toList() ?: emptyList()
+        } catch (t: Throwable) {
+            emptyList()
+        }
+        line("deviceCount", usbDevices.size)
+        if (usbDevices.isEmpty()) {
+            line("note", "插着线仍为 0 → 车机系统没枚举到手机；不是 QPlay 过滤问题，查口/线/手机 USB 模式")
+        } else {
+            usbDevices.sortedBy { it.deviceName }.forEachIndexed { i, d ->
+                val perm = try {
+                    usbManager?.hasPermission(d)?.toString() ?: "?"
+                } catch (t: Throwable) { "?" }
+                val aoa = if (d.vendorId == 0x18D1) " AOA配件" else ""
+                line("usb$i", "${d.deviceName} vid=0x%04X pid=0x%04X class=%d perms=%s%s"
+                    .format(d.vendorId, d.productId, d.deviceClass, perm, aoa))
+            }
+        }
+
         section("Last crash")
         val crashDir = try { CrashCollector.crashDir(app) } catch (t: Throwable) { null }
         val crashes = try {

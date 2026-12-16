@@ -374,6 +374,7 @@ class AapService : Service() {
             ContextCompat.RECEIVER_EXPORTED
         )
         AppLog.i("Registered dynamic USB plug monitor (接入/拔出 + VID/PID + 当前档位)")
+        com.qplay.app.UsbPlugMonitor.markRegistered(System.currentTimeMillis())
 
         // Wake detection receiver: catches SCREEN_ON, SCREEN_OFF, POWER_CONNECTED,
         // and all known OEM boot/ACC intents. Enables hibernate wake detection on
@@ -491,6 +492,8 @@ class AapService : Service() {
         } catch (_: Exception) {}
         try { unregisterReceiver(wakeDetectReceiver) } catch (_: Exception) {}
         try { wifiAutoStartReceiver?.let { unregisterReceiver(it) } } catch (_: Exception) {}
+        // 监测点随服务一起消失，报告里的注册时刻必须同步清零，否则会把「没在监听」误读成「在监听但没事件」。
+        com.qplay.app.UsbPlugMonitor.markRegistered(0L)
         try { serviceScope.cancel() } catch (_: Exception) {}
         try { LogExporter.stopCapture() } catch (_: Exception) {}
         super.onDestroy()

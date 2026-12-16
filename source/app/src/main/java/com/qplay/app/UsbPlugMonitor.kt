@@ -77,6 +77,22 @@ class UsbPlugMonitor : BroadcastReceiver() {
     }
 
     companion object {
+        /**
+         * 本监测点最近一次被注册的时刻（0 = 没注册）。
+         *
+         * <p>0.7.16：这个监测点挂在 {@code AapService} 里动态注册，而 AapService 只在
+         * 「开机自启 / 亮屏自启」打开时才启动 —— 关着的时候它压根不存在，报障日志里
+         * 一条 USB 行都没有，很容易被误读成「车机没枚举到手机」。把注册时刻摄进设备信息
+         * 报告，就能一眼分清「没事件」是没人监听还是真的没插上。
+         */
+        @Volatile
+        var registeredAt: Long = 0L
+            private set
+
+        fun markRegistered(at: Long) {
+            registeredAt = at
+        }
+
         fun filter(): IntentFilter = IntentFilter().apply {
             addAction(UsbManager.ACTION_USB_DEVICE_ATTACHED)
             addAction(UsbManager.ACTION_USB_DEVICE_DETACHED)
