@@ -188,8 +188,8 @@ android {
         applicationId = "com.qplay.app"
         minSdk = if (lowEndBuild) 15 else 16
         targetSdk = 36
-        versionCode = 105
-        versionName = "0.7.13"
+        versionCode = 106
+        versionName = "0.7.14"
         setProperty(
             "archivesBaseName",
             if (lowEndBuild) "QPlay-${versionName}-low"
@@ -456,6 +456,9 @@ dependencies {
     //   发现车机，没有它无线侧根本不会出现「CarPlay 可用」。
     implementation("org.bouncycastle:bcprov-jdk18on:1.78.1")
     implementation("org.jmdns:jmdns:3.5.9")
+    // Concentus：老 Android 没有 Opus 解码器时的纯 Java Opus 实现。
+    //   与 CarPlay 的 Opus 能力探测（AudioCodecAvailability）配套；APK 体积增加约 300 KB。
+    implementation("io.github.jaredmdobson:concentus:1.0.2")
 
     // Multidex
     implementation("androidx.multidex:multidex:2.0.1")
