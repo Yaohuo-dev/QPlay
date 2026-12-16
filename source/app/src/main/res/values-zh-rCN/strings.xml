@@ -1077,6 +1077,12 @@
     <string name="update_cast_active">投屏会话进行中，更新将在会话结束后恢复</string>
     <string name="update_dialog_title">发现新版本 %1$s</string>
     <string name="update_dialog_message">Gitee 上已发布 %1$s。是否立即下载并安装？安装过程中应用会关闭，装好后重新打开即可。</string>
+    <!-- 0.7.14 双二维码对话框（布局里无法带 format 参数，用无参版本） -->
+    <string name="update_qr_message">手机扫码打开下载页下载 APK，拷到 U 盘或用 ADB 装回车机；车机网络好也可直接点「下载并安装」（安装中应用会关闭，装好重新打开即可）。</string>
+    <string name="update_qr_github_label">GitHub 下载页</string>
+    <string name="update_qr_gitee_label">Gitee 下载页</string>
+    <string name="update_qr_github_url">github.com/deku772/QPlay/releases</string>
+    <string name="update_qr_gitee_url">gitee.com/deku772/QPlay/releases</string>
     <string name="update_download">下载并安装</string>
     <string name="update_later">稍后</string>
     <string name="update_release_page">Release 页面</string>

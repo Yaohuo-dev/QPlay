@@ -515,6 +515,12 @@
     <string name="update_cast_active">Projection is in progress. Updates wait until the session ends.</string>
     <string name="update_dialog_title">New version %1$s</string>
     <string name="update_dialog_message">Version %1$s is available on Gitee. Download and install it now? The app closes during installation — just open it again afterwards.</string>
+    <!-- 0.7.14 dual-QR dialog (layout cannot take format args; use the no-arg variant). -->
+    <string name="update_qr_message">Scan a QR code with your phone to open the download page and get the APK, then install it on the car via USB drive or ADB. If the car has good network, tap Download and install directly (the app closes during installation — just open it again afterwards).</string>
+    <string name="update_qr_github_label">GitHub releases</string>
+    <string name="update_qr_gitee_label">Gitee releases</string>
+    <string name="update_qr_github_url">github.com/deku772/QPlay/releases</string>
+    <string name="update_qr_gitee_url">gitee.com/deku772/QPlay/releases</string>
     <string name="update_download">Download and install</string>
     <string name="update_later">Later</string>
     <string name="update_release_page">Release page</string>
