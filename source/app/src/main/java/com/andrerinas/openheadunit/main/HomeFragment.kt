@@ -999,9 +999,22 @@ class HomeFragment : Fragment() {
         }
     }
 
-    /** 有线 HiCar：首页内联拉 VPN 授权，同意后直接建连（2026-12-10 去掉冗余配置页）。 */
+    /** 有线 HiCar：先按「有线网络方式」设置定路由（2026-12-16 修复漏改）。
+     * 用户态协议栈（2026-12-14 起默认档）根本不需要 VPN —— 直接建连，不弹授权框；
+     * 只有明确走 TUN（设置里选了 TUN / 自动且已授权）才需要 VPN 授权。
+     * 之前这里无条件查授权，等于把免 VPN 的默认档也拉了系统授权页：
+     * 用户看到的就是「VPN 不是去掉了吗，怎么还弹『应用 unknown 请求建立 VPN 连接』」。 */
     private fun startHiCarWired() {
         val ctx = requireContext()
+        val route = WiredRoutePolicy.decide(
+            WiredNetworkPreferences(ctx).mode,
+            VpnConsent.isGranted(ctx),
+        )
+        if (route.userStack) {
+            AppLog.i("HomeFragment: HiCar 有线走${route.reason}，不查 VPN 授权直接建连")
+            beginHiCarWired()
+            return
+        }
         when (val consent = VpnConsent.check(ctx)) {
             VpnConsent.Status.Granted -> beginHiCarWired()
             is VpnConsent.Status.NeedsUserConsent -> hicarVpnLauncher.launch(consent.intent)
