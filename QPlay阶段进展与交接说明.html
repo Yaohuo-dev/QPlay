@@ -232,24 +232,33 @@ code.inline {
     <p class="subtitle">安卓车机投屏应用 · 本阶段主线：CarLink 有线链路（插线认线 + 有线投屏）——排查、修复与全渠道发版。本文档面向接手者，覆盖进度、结论、待办与全套工程操作手册。</p>
     <div class="title-meta">
       <div class="meta-item">
-        <span class="value">0.8.1 (vc112)</span>
+        <span class="value">0.8.2 (vc113)</span>
         <span class="label">最新已发布版本</span>
       </div>
       <div class="meta-item">
-        <span class="value">0.8.2 本地待发</span>
-        <span class="label">720P 档 + 提示 + 自动重连</span>
+        <span class="value">0.8.2 已发版</span>
+        <span class="label">720P + 提示 + 打断自动恢复</span>
       </div>
       <div class="meta-item">
         <span class="value">主线闭环</span>
         <span class="label">有线认线排查全程完成</span>
       </div>
       <div class="meta-item">
-        <span class="value">0.8.2 本地待发</span>
-        <span class="label">720P 档 + 提示 + 自动重连</span>
+        <span class="value">浮动窗停编</span>
+        <span class="label">CI 只编 low 变体（2026-12-17）</span>
+      </div>
+    </div>
+      <div class="meta-item">
+        <span class="value">0.8.2 已发版</span>
+        <span class="label">720P + 提示 + 打断自动恢复</span>
       </div>
       <div class="meta-item">
         <span class="value">主线闭环</span>
         <span class="label">有线认线排查全程完成</span>
+      </div>
+      <div class="meta-item">
+        <span class="value">浮动窗停编</span>
+        <span class="label">CI 只编 low 变体（2026-12-17）</span>
       </div>
     </div>
   </section>
@@ -267,8 +276,8 @@ code.inline {
   <h1 class="heading">二、当前进度总览</h1>
   <div class="stat-grid" data-cols="4">
     <div class="stat">
-      <div class="num">0.8.1</div>
-      <div class="label">线上版本 (vc112) 全渠道已核验</div>
+      <div class="num">0.8.2</div>
+      <div class="label">线上版本 (vc113) 全渠道已核验</div>
     </div>
     <div class="stat">
       <div class="num">主线闭环</div>
@@ -284,7 +293,7 @@ code.inline {
     </div>
   </div>
   <ul class="task-list">
-    <li><span class="status-pill success">已完成</span> 0.7.14 ~ 0.8.1 六个版本全部发布 Gitee / GitHub / R2 并逐一核验（下载 200、字节数、sha256 三处一致）；0.8.2（720P 档 + P2P 引导提示 + 有线自动重连）已本地提交待发版。</li>
+    <li><span class="status-pill success">已完成</span> 0.7.14 ~ 0.8.2 七个版本全部发布 Gitee / GitHub / R2 并逐一核验（下载 200、字节数、sha256 三处一致）；0.8.2 含有线打断自动恢复（微信提示音暂停音乐 → 自动补发 PLAY）。</li>
     <li><span class="status-pill success">已完成</span> HiCar 有线误弹 VPN 修复（0.7.15，K20 Pro 实测通过）；桌面图标体系定稿（白底绿树 / 应用内与通知栏透明）。</li>
     <li><span class="status-pill success">已完成</span> CarLink 2.0（com.syncore.carlink 13.0515）拆包对照：确认与我们注入的 SDK 同源，差异在宿主壳（过滤器 / 常驻 / 权限），并据此完成 0.7.17 插线自动拉起改造。</li>
     <li><span class="status-pill success">已完成</span> 设备信息 [USB] 实况段（0.7.16 引入、0.7.17 修正读错栈），车友报障可以一次截图定性。</li>
@@ -294,7 +303,7 @@ code.inline {
     <li><span class="status-pill success">已验证</span> 车友「返回桌面投屏断开」：升 0.8.1 重开自动重连，症状消失（根因为车机未开自启动）。</li>
     <li><span class="status-pill success">已完成</span> 启动页分辨率档新增 720p（长边 1280），三档同一行；设置页分辨率点击循环 2K→1080p→720p（castResolution 存 0/1/2）。</li>
     <li><span class="status-pill success">已完成</span> 启动页加 WLAN 直连失败引导提示：「若 WLAN 直连无法连接，请改用车载热点模式」（中英双文案，仅无线档显示）。</li>
-    <li><span class="status-pill warning">待发版</span> 0.8.2（提交 56b81c8 + 70f74db）：USB 重新接入自动重连（基于误读场景做的防御，对当前场景休眠）、720P 档、P2P 引导提示。</li>
+    <li><span class="status-pill success">已发版</span> 0.8.2（提交 56b81c8 + 70f74db + b05779b + 94749c5，tag v0.8.2）：720P 档、P2P 引导提示、有线自动重连（休眠防御）、有线打断自动恢复；浮动窗变体停编，Actions 只编 low。</li>
     <li><span class="status-pill warning">待决策</span> Android 9 车机（k65v1_64_bsp）Wi-Fi Direct 数据链路建不起来（10008，见 4.4），是否把这类车机默认建链方式改成车载热点。</li>
     <li><span class="status-pill warning">进行中</span> 有线投屏卡屏修复（0.7.16 带入）仍需作者上车验证触摸 / 声音 / 画面。</li>
     <li><span class="status-pill success">已消除</span> 曾经的「授权弹窗坏」风险：0.8.0 主动 requestPermission 上线后 OPPO 车友实测弹窗生效，不再需要授权绕过方案。</li>
@@ -328,8 +337,8 @@ code.inline {
       <p>有线档重开自动重连：车机杀进程 / 返回桌面再回来时手机往往还插着，以前只开 USB 检测干等轮询、用户得手动点「连接」。现在启动时若「上次用的是有线」（usbLinkPreferred 且 libusbio 可用）且手机仍插着、无活跃会话，主动补调一次 AOA（restoreAoa 幂等）。Gitee id=1464555、GitHub id=485121775。</p>
     </li>
     <li>
-      <strong>0.8.2 (vc113) · 本地提交 56b81c8 + 70f74db · 未发版</strong>
-      <p>① 有线档 USB 重新接入自动重连（UsbPlugMonitor → IccoaManager.reconnectWired()，restoreAoa 幂等；注意此功能是基于「微信打断=投屏断开」的误读场景做的，对实际场景休眠，无副作用）；② 分辨率档 720p；③ 启动页 WLAN 直连失败引导提示。</p>
+      <strong>0.8.2 (vc113) · sha256 8051ab63…　提交 56b81c8 / 70f74db / b05779b / 94749c5 · tag v0.8.2</strong>
+      <p>① 分辨率档 720p；② 启动页 WLAN 直连失败引导提示；③ 有线档 USB 重新接入自动重连（基于误读场景的休眠防御）；④ <strong>有线打断自动恢复</strong>（b05779b）：微信提示音把手机音乐暂停后车机自动补发 PLAY（WiredAutoResumePolicy，10 项单测；车机侧对「阻止暂停」无解、对「暂停后恢复」可解——结论修正见 4.3）；⑤ CI 浮动窗变体停编（94749c5）。三渠道核验通过，Gitee id=1465912、GitHub id=485786148。</p>
     </li>
   </ol>
 
@@ -364,7 +373,7 @@ code.inline {
   <ul class="list">
     <li><strong>机制</strong>：有线时手机音频输出整个走 USB 通道，微信提示音与音乐挤同一条路 —— 微信一响，手机系统把音频焦点让给提示音，音乐应用暂停（投屏画面不受影响，视频流是另一条通道）。无线 / 热点模式下音乐走 Wi-Fi 独立流媒体通道，提示音留在手机扬声器，互不干扰 —— 与用户观察一致。</li>
     <li><strong>结论更新（2026-12-17）</strong>：原「车机侧无解」只对<strong>阻止暂停</strong>成立 —— 暂停是手机侧焦点行为，车机拦不住；但<strong>暂停后自动恢复</strong>可做：ICCOA 按键通道（<code class="inline">UCarAdapter.sendKeyEvent</code>，方控同一条路）能把 <code class="inline">KEY_CODE_MEDIA_PLAY</code> 发回手机，等价于用户手动点播放。三个现成信号支撑判定：①MusicInfo.isPlaying 实时上报手机音乐状态（播放→暂停跳变即打断信号）；②PhoneStateInfo.isVoipCall（SDK 内部就叫 isWechatQq）+ modem 通话状态可避开来电/微信语音通话；③通知/TTS 音源焦点事件可判「提示音正在响」，等它播完再恢复。</li>
-    <li><strong>已实现（本地，未发版）</strong>：<code class="inline">WiredAutoResumePolicy</code>（纯逻辑可单测）+ IccoaManager 集成。仅有线档生效：音乐播放→暂停且非用户操作（车机 3s 内发过 PAUSE 键 / 2.5s 内转发过触屏）时，等 1.5s（可 adb 调 <code class="inline">miauto_resume_delay</code>）且通知流播完后自动补发一次 PLAY；一次暂停最多补一次，不轮询重试。通话中 / 音乐 App 已销毁不介入；自动恢复后 8s 内再出现「非通知伴随」暂停视为用户反手，停止介入直到下次播放（微信连发两条消息有通知伴随，不会误判）。开关：CarLink 设置 →「打断自动恢复」，默认开。</li>
+    <li><strong>已实现（随 0.8.2 发版，待实车验证）</strong>：<code class="inline">WiredAutoResumePolicy</code>（纯逻辑可单测）+ IccoaManager 集成。仅有线档生效：音乐播放→暂停且非用户操作（车机 3s 内发过 PAUSE 键 / 2.5s 内转发过触屏）时，等 1.5s（可 adb 调 <code class="inline">miauto_resume_delay</code>）且通知流播完后自动补发一次 PLAY；一次暂停最多补一次，不轮询重试。通话中 / 音乐 App 已销毁不介入；自动恢复后 8s 内再出现「非通知伴随」暂停视为用户反手，停止介入直到下次播放（微信连发两条消息有通知伴随，不会误判）。开关：CarLink 设置 →「打断自动恢复」，默认开。</li>
     <li><strong>待实车验证</strong>：①微信来消息 → 音乐暂停约 1~2s 后自动恢复；②投屏上手动暂停 / 车机暂停键不被打扰；③来电与微信语音通话中不恢复；④看日志「通知伴随=是/否」取证微信提示音是否作为通知流推到车机（若恒为「否」，连发消息场景第二条会被反手规则误停，需按日志调判据）。<strong>执行判据</strong>：补发 PLAY 后日志出现「✗ 有线打断自动恢复：补发 PLAY 后 2500ms 音乐仍报暂停」＝该手机前端未执行按键（车机侧 sendKeyEvent 的 succeed 只代表发进控制通道，不证明手机执行）——陌生机型回传日志时按这行定性，按前端记录即可。</li>
     <li><strong>根治方向（手机端，仍有效）</strong>：投有线时把微信提示音静音 / 开勿扰，可彻底避免暂停本身；自动恢复是车机侧的兜底补偿。</li>
   </ul>
@@ -382,7 +391,7 @@ code.inline {
     <li><span class="status-pill success">已解决</span> VIVO 车友有线认线（见 4.2 实测结果）；</li>
     <li><span class="status-pill success">已验证</span> OPPO 车友（截图 perms=false 那位）：升 0.8.0 实测主动授权弹窗生效、有线连接正常——授权机制差异修复闭环。</li>
     <li><span class="status-pill success">已验证</span> 车友「返回桌面断开」问题：升 0.8.1 后重开自动重连，症状消失（根因为车机未开自启动）。</li>
-    <li><span class="status-pill warning">待决策</span> 0.8.2 是否发版（720P 档 + P2P 引导提示 + 有线自动重连）。</li>
+    <li><span class="status-pill success">已决策</span> 0.8.2 已发版（三渠道核验通过）；浮动窗变体停编，Actions 只编 low（variants.yml 已改）。</li>
     <li><span class="status-pill warning">待决策</span> Android 9 车机默认建链方式是否改成车载热点（当前 WLAN 直连连不上，见 4.4）。</li>
     <li><span class="status-pill warning">可选</span> 有线自动重连（56b81c8）保留或撤掉 —— 基于误读场景做的防御，当前休眠。</li>
     <li><span class="status-pill warning">待实测</span> 作者上车验证：①有线投屏触摸 / 声音 / 画面（0.7.16 卡屏修复）；②CarLink 有线整链路；③有线打断自动恢复（见 4.3，微信消息→自动恢复、手动暂停不打扰、通话不恢复）。</li>
