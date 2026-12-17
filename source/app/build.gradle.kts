@@ -188,8 +188,8 @@ android {
         applicationId = "com.qplay.app"
         minSdk = if (lowEndBuild) 15 else 16
         targetSdk = 36
-        versionCode = 113
-        versionName = "0.8.2"
+        versionCode = 114
+        versionName = "0.8.3"
         setProperty(
             "archivesBaseName",
             if (lowEndBuild) "QPlay-${versionName}-low"

@@ -110,7 +110,13 @@ class WifiP2pGroupManager(
                 callbackThread = thread
             }
 
-            logP2pState(attempt, p2pChannel)
+            // requestP2pState 是隐藏 API，其监听器接口 P2pStateListener 在部分 ROM 里根本不存在
+            //（Android 9 MENGBO S56_HQX 实测：lambda 类加载即 NoClassDefFoundError，CarPlay 建组三连崩，
+            // 2026-12-17）。@RequiresApi 只是编译期提示，必须运行时门禁；本调用纯诊断用途，失败跳过。
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                runCatching { logP2pState(attempt, p2pChannel) }
+                    .onFailure { diagnostic("Wi-Fi P2P frameworkState probe unavailable: $it") }
+            }
             // Preferences disappear on reinstall, but the scoped namespace survives.
             val existing = requestGroupInfo(attempt, p2pChannel, REQUEST_POLL_NANOS, requireResponse = true)
             diagnostic("Wi-Fi P2P existingGroup=${existing != null}")
