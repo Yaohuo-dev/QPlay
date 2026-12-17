@@ -1,9 +1,9 @@
 name: Release variants (low-end + floating)
 
-# 每次发版打 tag（v*）时，在 GitHub Actions 上编译两个变体并挂到该 tag 的 Release：
+# 每次发版打 tag（v*）时，在 GitHub Actions 上编译变体并挂到该 tag 的 Release：
 #   - QPlay-<version>-low.apk        老车机版：minSdk 15，额外覆写 contract 库
-#   - QPlay-<version>_floating.apk   悬浮窗版：resizeableActivity=true
-# 两个变体都从 master（tag 指向的 commit）编译，因此必定带上该版全部最新特性，
+# 浮动窗变体已停编（2026-12-17 用户决策：以后不编浮动窗版本）。
+# 从 master（tag 指向的 commit）编译，因此必定带上该版全部最新特性，
 # 不再依赖落后的 low-version 分支。主版本 APK 由 release.sh 在本地编译上传。
 on:
   push:
@@ -80,13 +80,6 @@ jobs:
           mkdir -p ../staging
           cp app/build/outputs/apk/github/release/QPlay-*-low.apk ../staging/
 
-      - name: Build floating variant
-        working-directory: source
-        run: |
-          ./gradlew :app:assembleGithubRelease -Pfloating=true --no-daemon --stacktrace
-          mkdir -p ../staging
-          cp app/build/outputs/apk/github/release/QPlay-*_floating.apk ../staging/
-
       - name: Generate sha256 files
         run: |
           cd staging
@@ -136,6 +129,5 @@ jobs:
           echo "### 变体已挂到 $TAG" >> "$GITHUB_STEP_SUMMARY"
           echo "" >> "$GITHUB_STEP_SUMMARY"
           echo "- QPlay-<version>-low.apk（minSdk 15 老车机版）" >> "$GITHUB_STEP_SUMMARY"
-          echo "- QPlay-<version>_floating.apk（悬浮窗版）" >> "$GITHUB_STEP_SUMMARY"
           echo "" >> "$GITHUB_STEP_SUMMARY"
-          echo "两个变体都从 tag 指向的 commit 编译，含该版全部最新特性。" >> "$GITHUB_STEP_SUMMARY"
+          echo "变体从 tag 指向的 commit 编译，含该版全部最新特性；浮动窗变体已停编。" >> "$GITHUB_STEP_SUMMARY"
