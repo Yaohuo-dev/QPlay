@@ -872,8 +872,8 @@ class Settings(private val context: Context) {
 
     /**
      * 投屏分辨率档：0 = 2K（默认，协商画布等比放大到长边 2560，手机端按更高分辨率编码、
-     * 车机缩放显示）；1 = 1080p（长边 1920，面板原生直报）。
-     * 改档重连生效（会话内切换 = 断开当前会话）。与 castFps 同家（SDK init 时经
+     * 车机缩放显示）；1 = 1080p（长边 1920，面板原生直报）；2 = 720p（长边 1280，低带宽 /
+     * 低端车机降档用）。改档重连生效（会话内切换 = 断开当前会话）。与 castFps 同家（SDK init 时经
      * buildConfig 读取）。
      *
      * 键名带 2：初版 0=1080p/1=720p，砍 720p 换 2K 时改语义并换键，避免老安装里
@@ -881,7 +881,7 @@ class Settings(private val context: Context) {
      */
     var castResolution: Int
         get() = lowendPrefs.getInt("cast_resolution2", 0)
-        set(value) { lowendPrefs.edit().putInt("cast_resolution2", if (value == 1) 1 else 0).apply() }
+        set(value) { lowendPrefs.edit().putInt("cast_resolution2", value.coerceIn(0, 2)).apply() }
 
     var separateAudioStreams: Boolean
         get() = prefs.getBoolean("separate-audio-streams", false)

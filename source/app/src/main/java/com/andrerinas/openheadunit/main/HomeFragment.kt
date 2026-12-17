@@ -1647,13 +1647,21 @@ class HomeFragment : Fragment() {
         }
         // 分辨率档（iCAR03，2026-11-17）：改档需重连生效。
         view.findViewById<com.google.android.material.button.MaterialButtonToggleGroup>(R.id.cast_resolution_tabs)?.let { tabs ->
-            tabs.check(if (app.settings.castResolution == 1) R.id.cast_resolution_1080 else R.id.cast_resolution_2k)
+            tabs.check(when (app.settings.castResolution) {
+                1 -> R.id.cast_resolution_1080
+                2 -> R.id.cast_resolution_720
+                else -> R.id.cast_resolution_2k
+            })
             tabs.addOnButtonCheckedListener { _, checkedId, isChecked ->
                 if (!isChecked) return@addOnButtonCheckedListener
-                val want1080 = checkedId == R.id.cast_resolution_1080
-                if (app.settings.castResolution == (if (want1080) 1 else 0)) return@addOnButtonCheckedListener
-                app.settings.castResolution = if (want1080) 1 else 0
-                AppLog.i("Home: 投屏分辨率档 → ${if (want1080) "1080p" else "2K"}（改档需重连生效）")
+                val want = when (checkedId) {
+                    R.id.cast_resolution_1080 -> 1
+                    R.id.cast_resolution_720 -> 2
+                    else -> 0
+                }
+                if (app.settings.castResolution == want) return@addOnButtonCheckedListener
+                app.settings.castResolution = want
+                AppLog.i("Home: 投屏分辨率档 → ${if (want == 1) "1080p" else if (want == 2) "720p" else "2K"}（改档需重连生效）")
                 app.icocaBridge.reinitForResolution()
                 Toast.makeText(requireContext(), R.string.cast_res_changed, Toast.LENGTH_SHORT).show()
                 render(app.icocaBridge.state.value)

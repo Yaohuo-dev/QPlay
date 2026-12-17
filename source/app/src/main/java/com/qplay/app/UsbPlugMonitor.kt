@@ -43,6 +43,15 @@ class UsbPlugMonitor : BroadcastReceiver() {
                     return
                 }
                 val usbManager = context.getSystemService(Context.USB_SERVICE) as? UsbManager
+                // 0.8.2：有线档会话被微信等推送打断（手机 USB 重新枚举）后，手机重新接入时
+                // 主动补调 AOA 重连 —— 无线不受影响（不依赖 USB）。仅当生效有线档且无活跃会话时触发，
+                // 避免在活跃会话里多余动作；restoreAoa 幂等，与 SDK 轮询双保险。
+                val manager = try {
+                    com.andrerinas.openheadunit.App.provide(context).icocaBridge.manager
+                } catch (_: Throwable) { null }
+                if (manager != null && manager.isUsbLinkPreferred() && !manager.isSessionActive()) {
+                    manager.reconnectWired()
+                }
                 // 0.7.18：主动请求授权（CarLink 同款机制）。无权限才请求，有权限直接记日志。
                 if (usbManager != null && !usbManager.hasPermission(device)) {
                     AppLog.i("USB 接入：${device.deviceName}（无权限）→ 主动请求 USB 授权")

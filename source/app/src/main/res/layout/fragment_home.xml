@@ -405,6 +405,16 @@
                         android:text="@string/cast_res_1080"
                         android:textAllCaps="false"
                         android:textSize="15sp" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/cast_resolution_720"
+                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_weight="1"
+                        android:text="@string/cast_res_720"
+                        android:textAllCaps="false"
+                        android:textSize="15sp" />
                 </com.google.android.material.button.MaterialButtonToggleGroup>
             </LinearLayout>
 

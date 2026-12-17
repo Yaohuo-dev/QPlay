@@ -66,12 +66,16 @@ class ModeSettingsFragment : Fragment(R.layout.fragment_mode_settings) {
             }
             refreshCarLinkSettings(root)
         }
-        // 分辨率（2K / 1080p）：改档需重连生效。
+        // 分辨率（2K / 1080p / 720p）：点击循环切档，改档需重连生效。
         root.findViewById<View>(R.id.mode_carlink_resolution).setOnClickListener {
-            val want1080 = app.settings.castResolution != 1
-            if (app.settings.castResolution == (if (want1080) 1 else 0)) return@setOnClickListener
-            app.settings.castResolution = if (want1080) 1 else 0
-            AppLog.i("ModeSettings(CarLink): 分辨率 → " + (if (want1080) "1080p" else "2K") + "（改档需重连生效）")
+            val next = when (app.settings.castResolution) {
+                0 -> 1
+                1 -> 2
+                else -> 0
+            }
+            if (app.settings.castResolution == next) return@setOnClickListener
+            app.settings.castResolution = next
+            AppLog.i("ModeSettings(CarLink): 分辨率 → " + (if (next == 1) "1080p" else if (next == 2) "720p" else "2K") + "（改档需重连生效）")
             runCatching { app.icocaBridge.reinitForResolution() }
             Toast.makeText(requireContext(), R.string.cast_res_changed, Toast.LENGTH_SHORT).show()
             refreshCarLinkSettings(root)
@@ -92,7 +96,11 @@ class ModeSettingsFragment : Fragment(R.layout.fragment_mode_settings) {
         root.findViewById<TextView>(R.id.mode_carlink_transport_value).text =
             getString(if (settings.usbLinkPreferred) R.string.link_mode_usb else R.string.link_mode_wireless)
         root.findViewById<TextView>(R.id.mode_carlink_resolution_value).text =
-            getString(if (settings.castResolution == 1) R.string.cast_res_1080 else R.string.cast_res_2k)
+            getString(when (settings.castResolution) {
+                1 -> R.string.cast_res_1080
+                2 -> R.string.cast_res_720
+                else -> R.string.cast_res_2k
+            })
         root.findViewById<TextView>(R.id.mode_carlink_fps_value).text =
             getString(if (settings.castFps == 60) R.string.cast_fps_60 else R.string.cast_fps_30)
     }

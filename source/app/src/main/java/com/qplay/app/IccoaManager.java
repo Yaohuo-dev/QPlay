@@ -1983,6 +1983,19 @@ public class IccoaManager {
         t.start();
     }
 
+    /**
+     * 有线档会话断开后，手机重新插线（或 USB 重新枚举）时主动触发一次 AOA 重连。
+     *
+     * <p>场景（0.8.2）：微信等推送会让手机短暂重新枚举 USB，有线 AOA 会话随之断开；无线不
+     * 受影响（不依赖 USB）。这里由 {@code UsbPlugMonitor} 在检测到设备重新接入、且当前是
+     * 生效有线档、无活跃会话时调用 —— 复现手动「连接」的效果，用户无感恢复。
+     */
+    public void reconnectWired() {
+        if (!usbLinkActive()) return;
+        log("有线档：USB 设备重新接入 → 主动触发 AOA 重连");
+        startAoaGuardThread();
+    }
+
     /** 5 秒兜底：只在 SDK 确实没就绪时才独立拉起传统广播（判定见 FallbackRescuePolicy）。 */
     private final Runnable earlyFallbackRunnable =
             () -> startFallbackRescue("SDK 5 秒内未走到 startAdvertise()");
@@ -3391,7 +3404,7 @@ public class IccoaManager {
         } catch (Throwable t) {
             log("! 读 cast_resolution2 失败，按 2K 档处理: " + t);
         }
-        return mode == 1 ? 1920 : 2560;   // 0 = 2K（默认）；1 = 1080p
+        return mode == 1 ? 1920 : (mode == 2 ? 1280 : 2560);   // 0 = 2K（默认）；1 = 1080p；2 = 720p
     }
 
     /**
@@ -3420,8 +3433,9 @@ public class IccoaManager {
         } else {
             setScreenSize(newShort, newLong);
         }
-        log("投屏分辨率档 = " + (target == 2560 ? "2K" : "1080p") + "：画布 " + oldW + "x" + oldH
-                + " → " + screenW + "x" + screenH + "（等比缩放，手机按该档编码；改档需重连生效）");
+        log("投屏分辨率档 = " + (target == 2560 ? "2K" : target == 1920 ? "1080p" : "720p")
+                + "：画布 " + oldW + "x" + oldH + " → " + screenW + "x" + screenH
+                + "（等比缩放，手机按该档编码；改档需重连生效）");
     }
 
     /**

@@ -39,6 +39,7 @@
     <!-- 投屏分辨率档（iCAR03，2026-11-17）：主页直接选，2K 档把协商画布等比放大到长边 2560（默认）。 -->
     <string name="cast_res_2k">2K</string>
     <string name="cast_res_1080">1080p</string>
+    <string name="cast_res_720">720p</string>
     <string name="cast_res_changed">分辨率已切换，重新连接后生效</string>
     <!-- 热点控制工具分发（iCAR03，2026-11-17）：APK 内置 assets，点击即装/拉起。 -->
 
