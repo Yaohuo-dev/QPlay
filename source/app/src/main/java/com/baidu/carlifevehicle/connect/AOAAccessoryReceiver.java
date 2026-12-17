@@ -77,11 +77,13 @@ public class AOAAccessoryReceiver extends BroadcastReceiver {
                         return;
                     }
                     LogUtil.d(TAG, device.toString());
-                    if (intent.getBooleanExtra(UsbManager.EXTRA_PERMISSION_GRANTED, false)) {
+                    boolean granted = intent.getBooleanExtra(UsbManager.EXTRA_PERMISSION_GRANTED, false);
+                    if (granted) {
                         LogUtil.d(TAG, "permission success");
                     } else {
                         LogUtil.d(TAG, "permission denied");
                     }
+                    AOAHostSetup.getInstance().onUsbPermissionResult(granted);
                 }
             }
         } catch (Exception e) {

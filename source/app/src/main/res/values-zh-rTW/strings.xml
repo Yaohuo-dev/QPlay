@@ -162,7 +162,7 @@
     <string name="wifi_ssid_not_set">未設定</string>
 
     <string name="listen_for_usb_devices_label">USB 插线自动拉起</string>
-    <string name="listen_for_usb_devices_description">插入 USB 装置时由系统自动拉起 QPlay——随身碟、读卡机、SD 卡等储存装置也会触发。不想被 SD 卡等装置唤醒应用时可关闭；关闭后应用已开启时插线连接不受影响，重新打开开关即恢复原样。</string>
+    <string name="listen_for_usb_devices_description">插入 USB 裝置時由系統自動拉起 QPlay——隨身碟、讀卡機、SD 卡等儲存裝置也會觸發。關閉後，背景插線不拉起應用，也不主動彈出 USB 授權框；主動發起有線連接時仍可視需要授權，重新打開開關即恢復原樣。</string>
     <string name="show_toast_messages">顯示 Toast 吐司訊息</string>
     <string name="show_toast_messages_description">在連線、中斷連線及切換模式時顯示狀態吐司快顯訊息。</string>
     <string name="auto_start_usb_label">USB 自動啟動</string>

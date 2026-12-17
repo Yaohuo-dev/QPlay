@@ -354,7 +354,7 @@
     <string name="auto_start_bt_label">Auto-start on Bluetooth</string>
     <string name="auto_start_bt_description">Automatically open Open Headunit when a specific Bluetooth device connects.</string>
     <string name="listen_for_usb_devices_label">USB plug auto-launch</string>
-    <string name="listen_for_usb_devices_description">Let the system launch QPlay automatically when a matching USB device is plugged in — USB drives and SD-card readers included. Turn off if an SD card should not wake the app; wired connections still work while the app is open.</string>
+    <string name="listen_for_usb_devices_description">Let the system launch QPlay automatically when a matching USB device is plugged in — USB drives and SD-card readers included. When off, background plugging neither launches the app nor proactively requests USB permission; a wired session explicitly started by the user can still request permission when needed.</string>
     <string name="usb_ignore_list_label">USB Auto-launch Ignore List</string>
     <string name="usb_ignore_none">Not set (plug the device in, then tick it here)</string>
     <string name="usb_ignore_count_fmt">Ignoring %d device(s)</string>

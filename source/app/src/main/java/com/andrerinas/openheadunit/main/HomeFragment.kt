@@ -89,9 +89,6 @@ class HomeFragment : Fragment() {
     /** 当前投屏模式；[render] 据此决定哪些控件有意义。 */
     private var currentMode: ProjectionMode = ProjectionMode.CARLINK
 
-    /** CarLife 无线档「连上即自动拉起投屏页」的一次性守卫（断开后复位，允许重连再拉）。 */
-    private var carlifeProjectionAutoLaunched = false
-
     /** WLAN 直连连续 10003（P2P 建链失败）计数，达到阈值后建议切换车载热点（见 [onCarLinkConnectFailed]）。 */
     private var p2pBringupFailStreak = 0
 
@@ -311,7 +308,9 @@ class HomeFragment : Fragment() {
         view?.findViewById<Button>(R.id.mode_carlink)?.setOnClickListener {
             switchMode(ProjectionMode.CARLINK)
         }
-        // CarLife 档 2026-12-04 下线：按钮在布局里已 visibility=gone，这里不再挂点击。
+        view?.findViewById<Button>(R.id.mode_carlife)?.setOnClickListener {
+            switchMode(ProjectionMode.CARLIFE)
+        }
         view?.findViewById<Button>(R.id.mode_carplay)?.setOnClickListener {
             switchMode(ProjectionMode.CARPLAY)
         }
@@ -357,6 +356,13 @@ class HomeFragment : Fragment() {
             app.icocaBridge.disconnectSession()
             AppLog.i("HomeFragment: 进入 HiCar Tab —— 已停掉 CarLink(ICCOA) 链路")
         }
+        // CarLife 有线同样独占 AOA；进入 HiCar 时不能只换界面而留下后台 USB 会话。
+        if (CarLifeManager.isSessionActive() || CarLifeManager.state.value.connected) {
+            runCatching { CarLifeManager.disconnect() }
+            AppLog.i("HomeFragment: 进入 HiCar Tab —— 已停掉 CarLife 有线链路")
+        }
+        // 仅选择 CarLife 也会先占有仲裁租约；即使尚未打开投屏，进 HiCar 同样必须归还。
+        ProjectionArbiter.release(ProjectionMode.CARLIFE)
         highlightHiCarButton(true)
         applyHiCarVisibility()
         refreshHicarOptions()
@@ -396,7 +402,7 @@ class HomeFragment : Fragment() {
             button.setTextColor(if (on) selected else normal)
         }
         if (on) {
-            listOf(R.id.mode_carlink, R.id.mode_carplay).forEach { id ->
+            listOf(R.id.mode_carlink, R.id.mode_carlife, R.id.mode_carplay).forEach { id ->
                 view?.findViewById<Button>(id)?.let {
                     it.backgroundTintList = surface
                     it.setTextColor(normal)
@@ -1319,14 +1325,8 @@ class HomeFragment : Fragment() {
 
             ProjectionMode.CARLIFE -> {
                 CarLifeManager.init(requireContext().applicationContext)
-                // 无线档：首页就把 UDP 7999 监听挂上 —— 手机端一打开 CarLife 就会广播，
-                // 车机停在首页也能直接连上，不必先点「打开投屏」再等（2026-12-03）。
-                if (!app.settings.usbLinkPreferred) {
-                    runCatching {
-                        com.baidu.carlifevehicle.connect.WifiConnectManager
-                            .getInstance().startWifiConnectThread()
-                    }
-                }
+                // 本轮首页只开放 USB 有线。AOA 在「打开投屏」后启动，避免仅浏览 Tab 就切换手机 USB 模式。
+                AppLog.i("HomeFragment: CarLife 已选择 USB 有线，等待打开投屏")
             }
 
             ProjectionMode.CARPLAY -> {
@@ -1345,10 +1345,8 @@ class HomeFragment : Fragment() {
      *
      *  · CarLink：连接方式（无线/有线）+ 分辨率（2K/1080p）+ 帧率（30/60）+ 热点 —— 全套可调，
      *    因为这几项都由 ICCOA 的 UCarConfig 决定，改档要重连。
-     *  · CarLife：**无线 / 有线都能走**（2026-12-03 修正）。无线不是 Wi-Fi Direct，
-     *    而是「手机与车机在同一局域网 + 手机端 CarLife App 往 UDP 7999 发广播」，
-     *    车机收到广播后取手机 IP 连 6 条 TCP（7240/8240 等）。所以这里给「连接方式」这一个 Tab，
-     *    分辨率/帧率仍由手机端协商，不显示。
+     *  · CarLife：本轮只开放 **USB 有线（AOA）**，不跟随 CarLink 的全局无线/有线偏好；
+     *    分辨率/帧率由手机端协商，首页只显示有线连接指引。
      *  · CarPlay：本机无 MFi 硬件，全部隐藏。
      */
     private fun applyModeVisibility(mode: ProjectionMode) {
@@ -1356,13 +1354,10 @@ class HomeFragment : Fragment() {
         if (hicarSelected) return
         val v = view ?: return
         val carlink = mode == ProjectionMode.CARLINK
-        val carlife = mode == ProjectionMode.CARLIFE
         val carplay = mode == ProjectionMode.CARPLAY
-        // 连接方式（无线/有线）两档都用得上：CarLink 是 ICCOA 的 BLE/热点，CarLife 是
-        // AOA 线缆 / 同一局域网 UDP 广播。分辨率、帧率仍只属于 CarLink；「打开系统热点设置」
-        // 2026-12-04 用户要求三档都显示：CarLife 有线复用 CarLink 有线，CarPlay 无线也依赖热点。
+        // 无线/有线档只配置 CarLink。CarLife 本轮固定 USB 有线，避免误读 CarLink 的全局通道偏好。
         v.findViewById<View>(R.id.block_link_mode)?.visibility =
-            if (carlink || carlife) View.VISIBLE else View.GONE
+            if (carlink) View.VISIBLE else View.GONE
         // 建网 Tab 只在 CarLink 无线档显示（USB 档、CarLife/CarPlay 下无意义）。
         v.findViewById<View>(R.id.carlink_wifi_tabs)?.visibility =
             if (carlink && !app.settings.usbLinkPreferred) View.VISIBLE else View.GONE
@@ -1378,7 +1373,7 @@ class HomeFragment : Fragment() {
             if (carlink && !app.settings.usbLinkPreferred) View.VISIBLE else View.GONE
         v.findViewById<View>(R.id.hotspot_notice)?.visibility = if (carlink) View.VISIBLE else View.GONE
         v.findViewById<View>(R.id.hotspot_row)?.visibility =
-            if (carlink || carlife || carplay) View.VISIBLE else View.GONE
+            if (carlink || carplay) View.VISIBLE else View.GONE
         v.findViewById<View>(R.id.refresh_pin_button)?.visibility = if (carlink) View.VISIBLE else View.GONE
         // 从 HiCar Tab 切回来时恢复被 applyHiCarVisibility 收起的状态区。
         v.findViewById<View>(R.id.status_qr_row)?.visibility = View.VISIBLE
@@ -1408,6 +1403,13 @@ class HomeFragment : Fragment() {
                 line1.setText(R.string.home_hicar_huawei)
                 line2.setText(R.string.home_hicar_connect)
                 line3.setText(R.string.home_hicar_tip)
+                line3.visibility = View.VISIBLE
+            }
+            currentMode == ProjectionMode.CARLIFE -> {
+                title.text = "$base · CarLife"
+                line1.setText(R.string.home_carlife_wired)
+                line2.setText(R.string.home_carlife_open)
+                line3.setText(R.string.home_carlife_tip)
                 line3.visibility = View.VISIBLE
             }
             currentMode == ProjectionMode.CARPLAY -> {
@@ -1760,21 +1762,6 @@ class HomeFragment : Fragment() {
                 launch { CarLifeManager.state.collect { renderCarLifeSessionUi() } }
                 // CarPlay 会话状态（2026-12-03 晚）：会话现在跨页面持续，首页要能看到并断开它。
                 launch { CarPlayRuntime.state.collect { renderCarPlaySessionUi() } }
-                // CarLife 无线档主动拉起（2026-12-04 用户要求）：手机广播被发现、TCP 链路连上后
-                // 直接拉起投屏页，不用再手动点「打开投屏」。仅无线档；有线（AOA）仍手动点。
-                launch {
-                    CarLifeManager.state.collect { s ->
-                        if (currentMode != ProjectionMode.CARLIFE) return@collect
-                        if (app.settings.usbLinkPreferred) return@collect
-                        if (s.connected && !carlifeProjectionAutoLaunched) {
-                            carlifeProjectionAutoLaunched = true
-                            AppLog.i("Home: CarLife 无线链路已连接，主动拉起投屏页")
-                            openCarLifeProjection()
-                        } else if (!s.connected) {
-                            carlifeProjectionAutoLaunched = false
-                        }
-                    }
-                }
             }
         }
 
@@ -1915,16 +1902,8 @@ class HomeFragment : Fragment() {
         // 同一段话在卡片里连出两遍没有意义 —— 底部那条直接收起。
         view.findViewById<TextView>(R.id.hint_text)?.let { hint ->
             hint.visibility = if (hicarSelected || currentMode == ProjectionMode.CARPLAY) View.GONE else View.VISIBLE
-            // CarLife 无线档要把本机 Wi-Fi 地址写出来：广播是 UDP、只在同一网段可见，
-            // 用户不确认这件事就永远等不到连接（2026-12-03）。
-            val cardLifeWireless = currentMode == ProjectionMode.CARLIFE &&
-                !app.settings.usbLinkPreferred
+            // CarLife 本轮固定 USB 有线，连接提示不跟随 CarLink 的全局无线/有线偏好。
             val text: CharSequence = when {
-                cardLifeWireless -> getString(
-                    R.string.da_hint_carlife_wireless,
-                    com.andrerinas.openheadunit.utils.NetworkAddresses
-                        .stationIpv4(requireContext()) ?: getString(R.string.home_ip_unavailable)
-                )
                 currentMode == ProjectionMode.CARLIFE -> getString(R.string.da_hint_carlife)
                 stopped -> getString(R.string.da_stopped_hint)
                 waitingHotspot -> getString(R.string.da_waiting_hotspot_hint)

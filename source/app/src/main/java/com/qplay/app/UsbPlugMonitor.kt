@@ -11,6 +11,8 @@ import android.os.Build
 import com.andrerinas.openheadunit.App
 import com.andrerinas.openheadunit.utils.AppLog
 import com.andrerinas.openheadunit.utils.ProjectionMode
+import com.andrerinas.openheadunit.utils.Settings
+import com.andrerinas.openheadunit.main.ProjectionArbiter
 
 /**
  * USB 插拔观测点（0.7.14，QQ 群报障「OPPO 车联有线死活检测不到」催生）。
@@ -43,31 +45,34 @@ class UsbPlugMonitor : BroadcastReceiver() {
                     return
                 }
                 val usbManager = context.getSystemService(Context.USB_SERVICE) as? UsbManager
-                // 0.8.2：有线档会话被微信等推送打断（手机 USB 重新枚举）后，手机重新接入时
-                // 主动补调 AOA 重连 —— 无线不受影响（不依赖 USB）。仅当生效有线档且无活跃会话时触发，
-                // 避免在活跃会话里多余动作；restoreAoa 幂等，与 SDK 轮询双保险。
-                val manager = try {
-                    com.andrerinas.openheadunit.App.provide(context).icocaBridge.manager
+                val settings = try {
+                    App.provide(context).settings
                 } catch (_: Throwable) { null }
-                if (manager != null && manager.isUsbLinkPreferred() && !manager.isSessionActive()) {
-                    manager.reconnectWired()
+                // 忽略列表不仅拦“拉起应用”，也必须拦后台授权弹窗和 CarLink 重连。
+                if (settings?.isUsbDeviceIgnored(device.vendorId, device.productId) == true) {
+                    AppLog.i("USB 设备在拉起忽略列表中：不拉起、不申请权限、不唤醒 CarLink")
+                    return
                 }
-                // 0.7.18：主动请求授权（CarLink 同款机制）。无权限才请求，有权限直接记日志。
-                if (usbManager != null && !usbManager.hasPermission(device)) {
-                    AppLog.i("USB 接入：${device.deviceName}（无权限）→ 主动请求 USB 授权")
-                    val pi = PendingIntent.getBroadcast(
-                        context, 0,
-                        Intent(context, UsbPlugMonitor::class.java).apply {
-                            setAction("android.hardware.usb.action.USB_PERMISSION")
-                        },
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
-                            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
-                        else
-                            PendingIntent.FLAG_UPDATE_CURRENT
-                    )
-                    usbManager.requestPermission(device, pi)
-                } else {
+                val manager = try {
+                    App.provide(context).icocaBridge.manager
+                } catch (_: Throwable) { null }
+                val carLinkSelected = isCarLinkWiredSelected(context)
+                val hasPermission = usbManager?.hasPermission(device) == true
+                if (hasPermission) {
                     logAttach(context, device, "接入")
+                    // 已授权才唤醒 CarLink，避免 SDK 在权限到达前读序列号并退出扫描线程。
+                    if (carLinkSelected && manager != null && !manager.isSessionActive) {
+                        manager.reconnectWired()
+                    }
+                    return
+                }
+                if (!shouldRequestPermission(context, carLinkSelected)) {
+                    AppLog.i("USB 插线自动拉起已关闭，且当前没有用户主动发起的有线会话 → 不弹权限框")
+                    return
+                }
+                if (usbManager != null) {
+                    AppLog.i("USB 接入：${device.deviceName}（无权限）→ 按当前设置请求授权")
+                    requestPermission(context, usbManager, device)
                 }
             }
             UsbManager.ACTION_USB_DEVICE_DETACHED -> {
@@ -82,10 +87,60 @@ class UsbPlugMonitor : BroadcastReceiver() {
                 val granted = intent.getBooleanExtra(UsbManager.EXTRA_PERMISSION_GRANTED, false)
                 val device = extractDevice(intent)
                 val name = device?.deviceName ?: "?"
-                if (granted) AppLog.i("USB 授权已授予：$name ｜ SDK 将在下次轮询拿到设备")
-                else AppLog.i("USB 授权被拒绝：$name")
+                if (granted) {
+                    AppLog.i("USB 授权已授予：$name")
+                    // 权限授予前不唤醒 CarLink；这里补一次恢复，避免 SDK 已在 SecurityException 后退出。
+                    val manager = try {
+                        App.provide(context).icocaBridge.manager
+                    } catch (_: Throwable) { null }
+                    if (manager != null && isCarLinkWiredSelected(context) && !manager.isSessionActive) {
+                        manager.reconnectWired()
+                    }
+                } else {
+                    AppLog.i("USB 授权被拒绝：$name")
+                }
             }
         }
+    }
+
+    private fun requestPermission(context: Context, usbManager: UsbManager, device: UsbDevice) {
+        try {
+            val pi = PendingIntent.getBroadcast(
+                context, 0,
+                Intent(context, UsbPlugMonitor::class.java).apply {
+                    setAction("android.hardware.usb.action.USB_PERMISSION")
+                },
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
+                else
+                    PendingIntent.FLAG_UPDATE_CURRENT
+            )
+            usbManager.requestPermission(device, pi)
+        } catch (t: Throwable) {
+            AppLog.w("USB 授权请求失败：${t.message}")
+        }
+    }
+
+    /** CarLink 只能在自己的 Tab、且实际选择有线时被 USB 插拔唤醒。 */
+    private fun isCarLinkWiredSelected(context: Context): Boolean {
+        if (com.qplay.hicar.WirelessPreferences(context).homeHiCarTab) return false
+        if (ProjectionMode.current(context) != ProjectionMode.CARLINK) return false
+        val manager = try {
+            App.provide(context).icocaBridge.manager
+        } catch (_: Throwable) { null }
+        return manager != null && manager.isUsbLinkPreferred()
+    }
+
+    /**
+     * 自动拉起关闭时，后台插线不再主动弹授权框；用户已经通过“连接/打开投屏”
+     * 明确发起 CarLink 或 CarLife 有线会话时，仍允许申请该次连接必需的权限。
+     */
+    private fun shouldRequestPermission(context: Context, carLinkSelected: Boolean): Boolean {
+        val autoLaunch = runCatching { Settings.isListenForUsbDevicesEnabled(context) }.getOrDefault(false)
+        if (autoLaunch) return true
+        if (carLinkSelected && ProjectionArbiter.owner() == ProjectionMode.CARLINK) return true
+        return ProjectionMode.current(context) == ProjectionMode.CARLIFE &&
+            com.andrerinas.openheadunit.carlife.CarLifeManager.isSessionActive()
     }
 
     private fun logAttach(context: Context, device: UsbDevice, verb: String) {
@@ -102,7 +157,7 @@ class UsbPlugMonitor : BroadcastReceiver() {
             intent.getParcelableExtra(UsbManager.EXTRA_DEVICE)
         }
 
-    /** 档位标签：HiCar Tab 优先，其次投屏模式（CarLink/CarPlay），再带无线/有线。 */
+    /** 档位标签：HiCar Tab 优先，其次当前投屏模式，再带 CarLink 的全局无线/有线偏好。 */
     private fun currentTabLabel(context: Context): String {
         val link = try {
             if (App.provide(context).settings.usbLinkPreferred) "有线" else "无线"

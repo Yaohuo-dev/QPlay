@@ -27,6 +27,9 @@
     <!-- 0.7.14 用户要求：有线指南——必须插车机 USB 数据口；手机弹出 USB 调试/文件共享才算有效连接，充电口不算。 -->
     <string name="home_carlink_wired">有线：用数据线把手机插到车机的 USB 数据口（只充电的口不通数据，连不上）。</string>
     <string name="home_carlink_wired_check">插好后手机会弹出「USB 调试 / 传输文件」等提示 —— 弹了才算有效连接；没弹就换个 USB 口或换根数据线。</string>
+    <string name="home_carlife_wired">CarLife 有线：用数据线把安卓手机插到车机 USB 数据口，并在手机弹窗中允许 USB 访问。</string>
+    <string name="home_carlife_open">插线后点下方「打开投屏」，QPlay 会把手机切到 AOA 配件模式，建立 CarLife+ 视频、触摸和音频通道。</string>
+    <string name="home_carlife_tip">若手机提示，请打开 CarLife / Car+ 车联入口；从其他有线协议切换后连不上时，请拔插一次数据线。</string>
     <!-- 手机连接指南按模式区分（0.7.1 用户要求）：CarPlay→iPhone，HiCar→华为/荣耀。 -->
     <string name="home_carplay_iphone">iPhone：无需安装任何 App。先在 iPhone「设置 → 蓝牙」与车机配对。</string>
     <string name="home_carplay_wireless">无线：让 iPhone 连上车机热点（或 WLAN 直连），CarPlay 会自动发现车机；也可用 USB 数据线连接。</string>
@@ -112,10 +115,10 @@
     <string name="home_rotate_toast_landscape">已切换为横屏 —— 投屏画布同步，下次连接即按新方向协商。</string>
     <string name="home_rotate_toast_portrait">已切换为竖屏 —— 投屏画布同步，下次连接即按新方向协商。</string>
     <string name="mode_hint_carlink">ICCOA 车联（小米 / OPPO / vivo）· 无线或 USB · 2K / 1080p · 30 / 60 帧</string>
-    <string name="mode_hint_carlife">百度 CarLife（安卓手机）· 无线（同一 Wi-Fi）或 USB 数据线（AOA）· 分辨率由手机端协商</string>
+    <string name="mode_hint_carlife">百度 CarLife+（安卓手机）· USB 数据线（AOA）· 分辨率由手机端协商 · 音频需实机验收</string>
     <string name="mode_hint_carplay">苹果 CarPlay（iPhone 零安装）· 先在 iPhone「设置 → 蓝牙」与车机配对 · 车机没有 Wi-Fi Direct 时自动复用「车机热点」：请先在车机设置里打开热点，iPhone 连上该热点后即可发现车机 · MFi 认证由内置软件模拟</string>
     <string name="mode_switched">已切换到 %1$s</string>
-    <string name="da_hint_carlife">百度 CarLife：无线 —— 手机开热点、车机连上同一个 Wi-Fi，手机端打开 CarLife 即自动连；有线 —— 把手机插到车机数据口。车机侧不需要配对码。</string>
+    <string name="da_hint_carlife">CarLife USB 有线：插好数据线后点「打开投屏」，按手机提示操作；无需热点或配对码。媒体、导航和语音音频仍需实机验收。</string>
     <string name="da_hint_carlife_wireless">百度 CarLife 无线：本机 Wi-Fi 地址 %1$s。手机要连到同一个 Wi-Fi（或让车机连上手机热点），然后在手机端打开 CarLife，它会往本机 UDP 7999 发广播，收到即自动连接。</string>
 
     <!-- 2026-12-05 用户要求：设置拆成「通用设置」+「模式设置」（HiCar / CarLink / CarPlay 各自名下）。 -->

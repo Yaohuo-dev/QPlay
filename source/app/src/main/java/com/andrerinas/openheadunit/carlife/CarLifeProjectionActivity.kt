@@ -57,26 +57,20 @@ class CarLifeProjectionActivity : AppCompatActivity() {
         CarLifeManager.onVideoSizeUi = onVideoSize
 
         // 初始化 CarLife SDK
-        CarLifeManager.init(this)
-        // 按首页「连接方式」档位决定走哪条链路：无线（同一局域网 UDP 广播）或 USB（AOA）。
-        // 之前这里写死调 startConnect()，CarLife 就永远只走 AOA —— 用户那句
-        // 「carlife 不支持无线吗」的根因（2026-12-03）。
-        val wireless = !com.andrerinas.openheadunit.utils.Settings(this).usbLinkPreferred
+        CarLifeManager.init(applicationContext)
+        // 首页的 CarLife 入口本轮固定 USB 有线（AOA），不读取 CarLink 的全局通道偏好。
+        val wireless = false
         AppLog.i("CarLifeProjection: link = ${if (wireless) "wireless" else "usb(AOA)"}")
-        // 首页无线档已经把链路连上了：这时再 startConnect() 会把 UDP 监听重置、
-        // 让 ConnectClient 以为「又在连接」，画面反而起不来。已连就只绑 Surface。
-        // 档位换了（无线 <-> 有线）必须换链路：只看 connected 会把旧链路的会话继续跑下去，
-        // 表现就是「切换无线/有线没有区别」（2026-12-03）。
+        // 已连接的 CarLife+ 会话只补绑 Surface；历史无线会话则断开并改走本轮开放的 USB 有线。
         if (CarLifeManager.state.value.connected && CarLifeManager.isWirelessMode() != wireless) {
             AppLog.i("CarLifeProjection: 档位变了（wireless=${!wireless} -> $wireless），先断开再按新档位重连")
             CarLifeManager.disconnect()
             CarLifeManager.startConnect(wireless)
         } else if (CarLifeManager.state.value.connected) {
             AppLog.i("CarLifeProjection: 已连接，跳过重连")
-            // ★ 2026-12-03：即使 state 残留 connected=true，也必须把 7240 扫描器拉起来。
-            // 之前这里直接跳过，手机断开或换 IP 后车机啥也不做 → 用户看到「没反应」。
+            // 保留统一兜底；当前实现不会为 USB 启动无线扫描。
             CarLifeManager.ensureWirelessScanning(wireless)
-        com.qplay.app.floating.ProjectionRegistry.enter(this)
+            com.qplay.app.floating.ProjectionRegistry.enter(this)
         } else {
             CarLifeManager.startConnect(wireless)
         }
@@ -108,9 +102,8 @@ class CarLifeProjectionActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        // ★ 2026-12-03：每次回到投屏页都兜底确保 7240 扫描器在跑（幂等，重复调用无副作用）。
-        // 覆盖「App 停在投屏页、用户去手机端操作、扫描器已停」的场景 —— 屏幕重新亮起/切回来即恢复。
-        val wireless = !com.andrerinas.openheadunit.utils.Settings(this).usbLinkPreferred
+        // CarLife 首页当前只开放 USB 有线；这里保留幂等兜底，但不启动无线扫描。
+        val wireless = false
         CarLifeManager.ensureWirelessScanning(wireless)
     }
 

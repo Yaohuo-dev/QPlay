@@ -146,7 +146,8 @@ public class AOAHostSetup {
                 + " inTotal=" + mInBytesTotal + " inFails=" + mInFailCount);
     }
 
-    private boolean isRequestPermission = false;
+    /** 一次插入周期内只主动申请一次权限；拒绝后不每秒弹窗，拔插或授权后可继续。 */
+    private volatile boolean isRequestPermission = false;
 
     private static int TEST_MSG_NUM = 0;
     private static int TOTAL_TEST_MSG_NUM = 10 * 1024;
@@ -308,7 +309,8 @@ public class AOAHostSetup {
             //   USB_RESET，普通车机没有该节点），整轮扫描白跑还可能把上一轮的连接拆掉。
             boolean granted = mUsbManager.hasPermission(device);
             LogUtil.i(TAG, "hasPermission = " + granted);
-            if (!granted) {
+            if (!granted && !isRequestPermission) {
+                isRequestPermission = true;
                 mUsbManager.requestPermission(device, mPermissionIntent);
             }
             if (numberProgress < 10) {
@@ -798,10 +800,33 @@ public class AOAHostSetup {
      */
     public synchronized void onUsbDeviceEvent(boolean detached, String where) {
         if (detached) {
-            LogUtil.e(TAG, "usb detached (" + where + "), dropping stale AOA connection");
+            LogUtil.e(TAG, "usb detached (" + where + "), dropping stale AOA connection and resetting session state");
             uninitUsbDevice();
+            // 旧实现只关连接，ConnectClient.isConnecting 与进度会残留；下一次扫描在
+            // scanUsbDevices() 的“already connecting”分支永久返回，手机因而再也收不到 AOA 切换。
+            ConnectClient.getInstance().setIsConnecting(false);
+            ConnectClient.getInstance().setIsConnected(false);
+            initParams();
+            isRequestPermission = false;
+            mArmedSerial = null;
+            mArmedDeviceId = -1;
+            mArmedAt = 0L;
+            mAoaReArmExhausted = false;
+            mLastForceReArmAt = 0L;
+            mOutBytesTotal = 0L;
+            mInBytesTotal = 0L;
+            mInFailCount = 0;
+            mLastIoLogAt = 0L;
         } else {
             LogUtil.e(TAG, "usb attached (" + where + "), watchdog will rescan");
+        }
+    }
+
+    /** 系统权限回执：成功后让下一轮扫描继续；拒绝后本次插入不再反复弹窗。 */
+    public synchronized void onUsbPermissionResult(boolean granted) {
+        LogUtil.e(TAG, "USB permission result = " + granted);
+        if (granted) {
+            isRequestPermission = false;
         }
     }
 

@@ -150,7 +150,8 @@ class MainActivity : BaseActivity() {
         // 拉起后的去向按档位分流，不再一律跳 HiCar —— CarLink 有线档被拉起时首页自己就在
         // 「等待插入数据线」，SDK 认线接管；只有 HiCar 档才进 HiCar 页面。忽略列表里的设备
         // （设置 → 自动连接 → USB 拉起忽略列表）不跳转、不打扰。
-        if (intent?.action == android.hardware.usb.UsbManager.ACTION_USB_DEVICE_ATTACHED) {
+        if (intent?.action == android.hardware.usb.UsbManager.ACTION_USB_DEVICE_ATTACHED &&
+            Settings(this).listenForUsbDevices) {
             val attached = if (android.os.Build.VERSION.SDK_INT >= 33) {
                 intent.getParcelableExtra(android.hardware.usb.UsbManager.EXTRA_DEVICE,
                     android.hardware.usb.UsbDevice::class.java)
@@ -277,6 +278,7 @@ class MainActivity : BaseActivity() {
         // before any state transition occurs. HomeFragment-driven auto-connects will
         // call beginAutoConnect() directly from their entry points.
         if (savedInstanceState == null &&
+            appSettings.listenForUsbDevices &&
             intent?.getStringExtra(EXTRA_LAUNCH_SOURCE) == "USB auto-start") {
             beginAutoConnect("USB auto-start", ConnectionUiMode.PILL)
         }

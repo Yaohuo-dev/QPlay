@@ -1,12 +1,15 @@
 name: Release variants (low-end + floating)
 
+# 推送 master：只编译 low 变体并保存 Actions 构件，不创建或修改 Release。
 # 每次发版打 tag（v*）时，在 GitHub Actions 上编译变体并挂到该 tag 的 Release：
 #   - QPlay-<version>-low.apk        老车机版：minSdk 15，额外覆写 contract 库
 # 浮动窗变体已停编（2026-12-17 用户决策：以后不编浮动窗版本）。
-# 从 master（tag 指向的 commit）编译，因此必定带上该版全部最新特性，
-# 不再依赖落后的 low-version 分支。主版本 APK 由 release.sh 在本地编译上传。
+# 标签从其实际指向的 commit 编译；主版本 APK 由 release.sh 在本地编译上传。
 on:
   push:
+    # master 只做编译与 Actions 构件留存，不触碰 Release；v* 标签保持原发布流程。
+    branches:
+      - master
     tags:
       - 'v*'
   workflow_dispatch:
@@ -24,7 +27,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - name: Checkout tag
+      - name: Checkout source
         uses: actions/checkout@v4
         with:
           ref: ${{ github.event_name == 'workflow_dispatch' && 'master' || github.ref_name }}
@@ -99,7 +102,16 @@ jobs:
             "$SIGNER" verify --print-certs "$f" 2>&1 | head -3
           done
 
+      - name: Upload branch build artifact
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/')
+        uses: actions/upload-artifact@v4
+        with:
+          name: QPlay-master-low-${{ github.run_number }}
+          path: staging/*
+          if-no-files-found: error
+
       - name: Resolve tag
+        if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
         id: meta
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
@@ -111,6 +123,7 @@ jobs:
           echo "Tag: $TAG"
 
       - name: Upload to Release
+        if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ steps.meta.outputs.tag }}
@@ -126,8 +139,16 @@ jobs:
         env:
           TAG: ${{ steps.meta.outputs.tag }}
         run: |
-          echo "### 变体已挂到 $TAG" >> "$GITHUB_STEP_SUMMARY"
-          echo "" >> "$GITHUB_STEP_SUMMARY"
-          echo "- QPlay-<version>-low.apk（minSdk 15 老车机版）" >> "$GITHUB_STEP_SUMMARY"
-          echo "" >> "$GITHUB_STEP_SUMMARY"
-          echo "变体从 tag 指向的 commit 编译，含该版全部最新特性；浮动窗变体已停编。" >> "$GITHUB_STEP_SUMMARY"
+          if [ "${{ github.event_name }}" = "push" ] && [ "${{ github.ref_type }}" = "branch" ]; then
+            echo "### master 分支编译构件已生成" >> "$GITHUB_STEP_SUMMARY"
+            echo "" >> "$GITHUB_STEP_SUMMARY"
+            echo "- QPlay-<version>-low.apk（minSdk 15 老车机版）" >> "$GITHUB_STEP_SUMMARY"
+            echo ""
+            echo "仅上传 Actions artifact，不修改 Release。" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "### 变体已挂到 $TAG" >> "$GITHUB_STEP_SUMMARY"
+            echo "" >> "$GITHUB_STEP_SUMMARY"
+            echo "- QPlay-<version>-low.apk（minSdk 15 老车机版）" >> "$GITHUB_STEP_SUMMARY"
+            echo ""
+            echo "变体从 tag 指向的 commit 编译，含该版全部最新特性；浮动窗变体已停编。" >> "$GITHUB_STEP_SUMMARY"
+          fi

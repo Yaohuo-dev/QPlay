@@ -116,7 +116,7 @@
             android:orientation="vertical"
             android:padding="20dp">
 
-            <!-- ── 投屏模式（CarLink / CarPlay；CarLife 于 2026-12-04 下线） ── -->
+            <!-- ── 投屏模式（固定顺序：CarLink / CarLife 有线 / HiCar / CarPlay） ── -->
             <TextView
                 android:id="@+id/mode_selection_title"
                 android:layout_width="match_parent"
@@ -145,43 +145,42 @@
                     android:textColor="@color/da_text"
                     android:textSize="15sp" />
 
-                <!-- CarLife 档 2026-12-04 下线（用户决定只做 CarLink + CarPlay）：
-                     无线必须由用户在手机「车+ 车连」里手点、USB 有线声音未解决，
-                     入口先隐藏，代码与布局保留以便日后恢复（改成 visible 即可）。 -->
+                <!-- CarLife 本轮恢复为 USB 有线（AOA）独立 Tab；无线入口不在首页开放。 -->
                 <Button
                     android:id="@+id/mode_carlife"
                     android:layout_width="0dp"
                     android:layout_height="48dp"
+                    android:layout_marginStart="4dp"
                     android:layout_marginEnd="4dp"
                     android:layout_weight="1"
                     android:backgroundTint="@color/da_surface"
                     android:text="@string/mode_carlife"
                     android:textAllCaps="false"
                     android:textColor="@color/da_text"
-                    android:textSize="15sp"
-                    android:visibility="gone" />
-
-                <Button
-                    android:id="@+id/mode_carplay"
-                    android:layout_width="0dp"
-                    android:layout_height="48dp"
-                    android:layout_weight="1"
-                    android:backgroundTint="@color/da_surface"
-                    android:text="@string/mode_carplay"
-                    android:textAllCaps="false"
-                    android:textColor="@color/da_text"
                     android:textSize="15sp" />
 
-                <!-- HiCar 是第三种连接方式（2026-12-05 用户要求）：与 CarLink/CarPlay 并排做 Tab，样式完全一致；
-                     点它进入 HiCar 独立页面（有线 USB / 无线扫码），不参与本页的投屏模式切换。 -->
+                <!-- HiCar 与 CarLink/CarLife 并排做 Tab；连接设置直接展开在首页。 -->
                 <Button
                     android:id="@+id/mode_hicar"
                     android:layout_width="0dp"
                     android:layout_height="48dp"
                     android:layout_marginStart="4dp"
+                    android:layout_marginEnd="4dp"
                     android:layout_weight="1"
                     android:backgroundTint="@color/da_surface"
                     android:text="@string/mode_hicar"
+                    android:textAllCaps="false"
+                    android:textColor="@color/da_text"
+                    android:textSize="15sp" />
+
+                <Button
+                    android:id="@+id/mode_carplay"
+                    android:layout_width="0dp"
+                    android:layout_height="48dp"
+                    android:layout_marginStart="4dp"
+                    android:layout_weight="1"
+                    android:backgroundTint="@color/da_surface"
+                    android:text="@string/mode_carplay"
                     android:textAllCaps="false"
                     android:textColor="@color/da_text"
                     android:textSize="15sp" />

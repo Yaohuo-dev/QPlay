@@ -1,5 +1,21 @@
 # QPlay 项目交接文档（给接手的 AI）
 
+## 2026-12-18 最新交接：CarLife 有线入口与公共 USB 状态机
+
+> 当前基线：`d709b25`，应用版本 `0.8.3 / 114`。本次为测试与 CI 交接，不创建发版标签，不覆盖既有 Release。
+
+- 启动页固定为 **CarLink / CarLife / HiCar / CarPlay**；CarLife 仅开放 USB AOA 有线，投屏页不再读取 CarLink 的全局通道偏好。
+- 双机环境：Redmi K20 Pro 作为车机端，一加 15 / OPPO Car+ 作为发送端。Redmi 已实际进入 USB Host/Source，OPPO 能进入 AOA；普通双头 Type-C 的主从角色由设备协商，不能代替正式车机 Host 口验收。
+- 已证实的问题：后台 `UsbPlugMonitor` 绕过自动拉起开关主动请求权限；CarLink 在非 CarLink Tab 也会被插拔唤醒；权限授予前 SDK 读序列号会触发 `SecurityException` 并退出；CarLife 拔线后残留 `isConnecting`，后续扫描不再切换 AOA。
+- 已修：自动拉起关闭后后台不拉起、不主动弹权限框；忽略列表同时拦弹窗和重连；CarLink 只在自己的有线 Tab 恢复且授权后再扫描；CarLife 拔线清理连接/进度/身份/计数，每次插入只请求一次权限，断开逐项释放资源。
+- 真机已验证：Redmi 上关闭「USB 插线自动拉起」后插线不再弹权限框。CarLink 的 AOA 身份写入与 START_ACCESSORY 已成功；CarLife+ 认证、加密和视频格式协商已成功。
+- 尚未通过：CarLink 有线完整首帧；CarLife 当前版本首帧、音频、触控、拔插恢复和正式车型兼容性。不要把历史出画面记录当作本次验收通过。
+- 本地验证：`assembleGithubDebug`、`testGithubDebugUnitTest`、资源解析与 APK 完整性均通过。测试 APK 已覆盖安装到 Redmi，包名 `com.qplay.app.debug`，未自动启动。
+- 明天顺序：先 CarLink 有线基线 → 自动拉起关闭的后台无弹窗回归 → 主动连接时授权与恢复 → CarLife 冷插/拔插 → 首帧/触控/媒体/导航/语音 → 协议互切和资源释放。详见 `docs/CarLife连接说明.md`。
+- 远端 CI：`.github/workflows/variants.yml` 增加 master 分支编译构件；只有 tag 或手动发版流程才能上传 Release，普通 master 推送不得改发布资产。
+
+---
+
 > 导出时间：2026-12-10　|　当前 HEAD：`507066b`（docs: 通用 issue 模板；0.6.7/89 已发版）　|　工作区干净（HANDOFF.md 本身未跟踪）
 > 本文整合自 `.workbuddy/memory/`（2026-12-07 ~ 12-10 日志 + MEMORY.md）。读完即可接手。
 
