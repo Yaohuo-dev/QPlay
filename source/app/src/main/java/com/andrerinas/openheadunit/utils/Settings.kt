@@ -968,6 +968,7 @@ class Settings(private val context: Context) {
         get() = prefs.getString("auto-start-wifi-ssid", "")!!
         set(value) { prefs.edit().putString("auto-start-wifi-ssid", value).apply() }
 
+    /** 「插线自动拉起」总开关（2026-12-17 起真正生效，此前该偏好没有任何实际效果）。 */
     var listenForUsbDevices: Boolean
         get() = prefs.getBoolean("listen-for-usb-devices", true)
         set(value) { prefs.edit().putBoolean("listen-for-usb-devices", value).apply() }
@@ -1520,8 +1521,13 @@ class Settings(private val context: Context) {
 
 
         fun setUsbAttachedActivityEnabled(context: Context, enabled: Boolean) {
-            // UsbAttachedActivity（AA USB 自启）已随 AA 栈移除；保留空实现以兼容
-            // AutoStartFragment / MainActivity / SettingsBackupManager 的既有调用。
+            // UsbAttachedActivity（AA USB 自启）已随 AA 栈移除；此函数曾为空壳。
+            // 2026-12-17 接上真正的插线拉起总开关：清单里 USB 过滤器别名 UsbAttachAlias 的
+            // 启停（0.7.17 起默认启用，插 U 盘/SD 卡也会拉起应用，用户此前没有任何 UI 入口关掉）。
+            // 状态由 PackageManager 持久化（重启记忆、卸载才清除），与「监听 USB 设备」开关联动；
+            // 停用组件不会清掉系统里已勾的「默认使用」，再打开即恢复零弹窗。
+            // 单一事实源在 UsbAutoConnect（组件名构造与日志都在那边），这里只是转发。
+            com.qplay.hicar.UsbAutoConnect.setEnabled(context, enabled)
         }
 
         /**

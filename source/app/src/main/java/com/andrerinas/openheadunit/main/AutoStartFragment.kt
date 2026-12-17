@@ -371,7 +371,9 @@ class AutoStartFragment : Fragment() {
         // Hide options that do not apply to the chosen connection types. Bluetooth bridges
         // WiFi, so it is treated as WiFi scope.
         // usbIgnoreList 不参与过滤：插线自动拉起对任何连接方式的用户都可能被 U 盘触发。
-        val usbIds = setOf("listenForUsbDevices", "autoStartUsb", "reopenOnReconnection")
+        // listenForUsbDevices 同理（2026-12-17 接通真实现后成为插线拉起总开关）：
+        // 插 SD 卡唤醒应用与连接方式无关，任何用户都可能需要关它。
+        val usbIds = setOf("autoStartUsb", "reopenOnReconnection")
         val wifiIds = setOf("autoStartBt", "autoStartWifiWarning", "autoStartWifi", "autoStartWifiSsid")
         val filtered = items.filterNot { item ->
             (item.stableId in usbIds && !settings.showsUsb()) ||

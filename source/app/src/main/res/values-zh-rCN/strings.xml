@@ -162,8 +162,8 @@
     <string name="enter_wifi_ssid">输入 Wi-Fi SSID</string>
     <string name="wifi_ssid_not_set">未设置</string>
 
-    <string name="listen_for_usb_devices_label">监听 USB 设备</string>
-    <string name="listen_for_usb_devices_description">在插入 USB 设备时显示 Android 系统提示。</string>
+    <string name="listen_for_usb_devices_label">USB 插线自动拉起</string>
+    <string name="listen_for_usb_devices_description">插入 USB 设备时由系统自动拉起 QPlay——U 盘、读卡器、SD 卡等存储设备也会触发。不想被 SD 卡等设备唤醒应用时可关闭；关闭后应用已打开时插线连接不受影响，重新打开开关即恢复原样。</string>
     <string name="usb_ignore_list_label">USB 拉起忽略列表</string>
     <string name="usb_ignore_none">未设置（先把设备插上，再来这里勾选）</string>
     <string name="usb_ignore_count_fmt">已忽略 %d 台设备</string>

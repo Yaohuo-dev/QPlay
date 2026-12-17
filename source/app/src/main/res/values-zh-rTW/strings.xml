@@ -161,8 +161,8 @@
     <string name="enter_wifi_ssid">輸入 Wi-Fi SSID</string>
     <string name="wifi_ssid_not_set">未設定</string>
 
-    <string name="listen_for_usb_devices_label">監聽 USB 裝置</string>
-    <string name="listen_for_usb_devices_description">在插入 USB 裝置時顯示 Android 系統提示。</string>
+    <string name="listen_for_usb_devices_label">USB 插线自动拉起</string>
+    <string name="listen_for_usb_devices_description">插入 USB 装置时由系统自动拉起 QPlay——随身碟、读卡机、SD 卡等储存装置也会触发。不想被 SD 卡等装置唤醒应用时可关闭；关闭后应用已开启时插线连接不受影响，重新打开开关即恢复原样。</string>
     <string name="show_toast_messages">顯示 Toast 吐司訊息</string>
     <string name="show_toast_messages_description">在連線、中斷連線及切換模式時顯示狀態吐司快顯訊息。</string>
     <string name="auto_start_usb_label">USB 自動啟動</string>
