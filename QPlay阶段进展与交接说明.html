@@ -341,8 +341,8 @@ code.inline {
       <p>① 分辨率档 720p；② 启动页 WLAN 直连失败引导提示；③ 有线档 USB 重新接入自动重连（基于误读场景的休眠防御）；④ <strong>有线打断自动恢复</strong>（b05779b）：微信提示音把手机音乐暂停后车机自动补发 PLAY（WiredAutoResumePolicy，10 项单测；车机侧对「阻止暂停」无解、对「暂停后恢复」可解——结论修正见 4.3）；⑤ CI 浮动窗变体停编（94749c5）。三渠道核验通过，Gitee id=1465912、GitHub id=485786148。</p>
     </li>
     <li>
-      <strong>0.8.3 (vc114) · sha256 待发版后补记　提交 03b95de / e3a776d · tag v0.8.3</strong>
-      <p>① 修复 Android 9 车机 CarPlay 必崩（P2pStateListener 缺失，运行时门禁 + runCatching，见 4.5①）；② 设置「USB 插线自动拉起」接通真实现（原为死开关，插 SD 卡唤醒应用无入口可关，见 4.6）。浮动窗变体停编后仅编 low。</p>
+      <strong>0.8.3 (vc114) · sha256 7511630e…　提交 03b95de / e3a776d / dfd9b0a · tag v0.8.3</strong>
+      <p>① 修复 Android 9 车机 CarPlay 必崩（P2pStateListener 缺失，运行时门禁 + runCatching，见 4.5①，实测装车无崩溃）；② 设置「USB 插线自动拉起」接通真实现（原死开关，插 SD 卡唤醒应用无入口可关，见 4.6）。三渠道核验通过，Gitee id=1466909、GitHub id=485967117；Actions 编 low 变体（浮动窗已停编）。</p>
     </li>
   </ol>
 
