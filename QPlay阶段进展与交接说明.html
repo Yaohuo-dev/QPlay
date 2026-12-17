@@ -403,6 +403,15 @@ code.inline {
     <li><strong>顺带修的存量 bug（随 0.8.3）</strong>：设置 → 自动连接「监听 USB 设备」是死开关（落盘函数空壳，什么也不控制）——插 U 盘/SD 卡拉起应用无 UI 入口可关。已接通真实现（停用 UsbAttachAlias 别名，PackageManager 持久化），改名「USB 插线自动拉起」，默认仍开，任何连接方式下可见（提交 e3a776d）。</li>
   </ul>
 
+  <h2 class="heading">4.7 OPPO Car+ × 车载热点模式：双重不兼容（实锤，不再排查该组合）</h2>
+  <ul class="list">
+    <li><strong>现象（作者实测）</strong>：OPPO 手机选「车载热点」模式连接失败；作者演示时还确认 Car+ 发起连接时会关闭手机 Wi-Fi/热点（切回有线保 adb 的直接原因）。</li>
+    <li><strong>车机侧证据（logcat 实锤）</strong>：18:44:35 失败栈 —— SDK <code>createSoftAp</code> 构造热点配置时调 <code>WifiApConfigHelper.Builder</code> → <code>WifiManager.getWifiApConfiguration()</code>，该 ROM（WeCar Android 9）抛 <code>SecurityException: App not allowed to read or update stored WiFi Ap config (uid=10038)</code>，建链当场死亡。SDK 反编译证实此读取在复用判定之前<b>无条件执行</b>（WifiApService.java:723-736）——ApReuseMaintenance 的注入（让 SDK 走「复用既有热点」分支）设计用于能读配置的 ROM（Android 10 MIUI 等），在这台车上死在复用判定之前，够不着。</li>
+    <li><strong>手机侧证据（作者实测）</strong>：Car+ 发起连接时主动关手机 Wi-Fi —— 与热点模式（要求手机 Wi-Fi 连着车机 AP）直接矛盾。这正是 2026-11-29 决策「OPPO 默认推荐 WLAN 直连」的由来。</li>
+    <li><strong>结论</strong>：「OPPO Car+ × 车载热点模式 × WeCar ROM」双重不兼容（手机侧关 Wi-Fi + 车机侧禁读热点配置），QPlay 无解、也不该再排查。OPPO 在此车上的唯一无线通路是 WLAN 直连（P2P，手机建组）——作者实测 P2P 下 OPPO 无线正常。</li>
+    <li><strong>未做的选项</strong>：dex 补丁（支线 B）NOP 掉 SDK 的 getWifiApConfiguration 读取可救车机侧，但对 OPPO 无用（手机侧堵死）；仅当出现「能读配置的 ROM 上注入没生效」的报障再做。</li>
+  </ul>
+
   <!-- ===== 待办 ===== -->
   <h1 class="heading">五、待办与下一步</h1>
   <ul class="task-list">
@@ -415,6 +424,7 @@ code.inline {
     <li><span class="status-pill warning">待实测</span> 作者上车验证：①有线投屏触摸 / 声音 / 画面（0.7.16 卡屏修复）；②CarLink 有线整链路；③有线打断自动恢复（见 4.3）；④有线 CarPlay（见 4.5，该车仅剩有线一条路）。</li>
     <li><span class="status-pill warning">待实测</span> 插线拉起开关（0.8.3 接通）：作者车机关闭后插 SD 卡不再唤醒应用。</li>
     <li><span class="status-pill warning">待跟进</span> 车友 Android 10 有线认线卡死（见 4.6）：等换口实验结果；坐实 hub+复位循环后在 QPlay 侧加复位循环检测 + 跳过 reset。</li>
+    <li><span class="status-pill success">已定性</span> OPPO Car+ × 车载热点模式双重不兼容（见 4.7），该组合不再排查；OPPO 用 WLAN 直连。</li>
     <li><span class="status-pill warning">待跟进</span> MENGBO 车机 ADB 恢复后确认是谁在发 CMD_DISABLE_P2P（见 4.5），坐实即收档。</li>
     <li><span class="status-pill warning">小改进</span> （未拍板）有线档「等待插线超时且无 USB 事件」时给用户一条 Toast 提示。</li>
     <li><span class="status-pill warning">小改进</span> 「USB 拉起忽略列表」目前只有默认英文 + 简中文案，其余 19 个语言回落英文；如需补齐照 values/strings.xml 的 usb_ignore_* 四条翻译即可。</li>
