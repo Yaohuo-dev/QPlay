@@ -232,12 +232,12 @@ code.inline {
     <p class="subtitle">安卓车机投屏应用 · 本阶段主线：CarLink 有线链路（插线认线 + 有线投屏）——排查、修复与全渠道发版。本文档面向接手者，覆盖进度、结论、待办与全套工程操作手册。</p>
     <div class="title-meta">
       <div class="meta-item">
-        <span class="value">0.8.2 (vc113)</span>
+        <span class="value">0.8.3 (vc114)</span>
         <span class="label">最新已发布版本</span>
       </div>
       <div class="meta-item">
-        <span class="value">0.8.2 已发版</span>
-        <span class="label">720P + 提示 + 打断自动恢复</span>
+        <span class="value">0.8.3 已发版</span>
+        <span class="label">CarPlay 修复 + 插线拉起开关</span>
       </div>
       <div class="meta-item">
         <span class="value">主线闭环</span>
@@ -276,8 +276,8 @@ code.inline {
   <h1 class="heading">二、当前进度总览</h1>
   <div class="stat-grid" data-cols="4">
     <div class="stat">
-      <div class="num">0.8.2</div>
-      <div class="label">线上版本 (vc113) 全渠道已核验</div>
+      <div class="num">0.8.3</div>
+      <div class="label">线上版本 (vc114) 全渠道已核验</div>
     </div>
     <div class="stat">
       <div class="num">主线闭环</div>
@@ -293,7 +293,7 @@ code.inline {
     </div>
   </div>
   <ul class="task-list">
-    <li><span class="status-pill success">已完成</span> 0.7.14 ~ 0.8.2 七个版本全部发布 Gitee / GitHub / R2 并逐一核验（下载 200、字节数、sha256 三处一致）；0.8.2 含有线打断自动恢复（微信提示音暂停音乐 → 自动补发 PLAY）。</li>
+    <li><span class="status-pill success">已完成</span> 0.7.14 ~ 0.8.3 八个版本全部发布 Gitee / GitHub / R2 并逐一核验（下载 200、字节数、sha256 三处一致）；0.8.2 含有线打断自动恢复，0.8.3 含 Android 9 CarPlay 必崩修复 + 插线拉起开关接通。</li>
     <li><span class="status-pill success">已完成</span> HiCar 有线误弹 VPN 修复（0.7.15，K20 Pro 实测通过）；桌面图标体系定稿（白底绿树 / 应用内与通知栏透明）。</li>
     <li><span class="status-pill success">已完成</span> CarLink 2.0（com.syncore.carlink 13.0515）拆包对照：确认与我们注入的 SDK 同源，差异在宿主壳（过滤器 / 常驻 / 权限），并据此完成 0.7.17 插线自动拉起改造。</li>
     <li><span class="status-pill success">已完成</span> 设备信息 [USB] 实况段（0.7.16 引入、0.7.17 修正读错栈），车友报障可以一次截图定性。</li>
@@ -340,6 +340,10 @@ code.inline {
       <strong>0.8.2 (vc113) · sha256 8051ab63…　提交 56b81c8 / 70f74db / b05779b / 94749c5 · tag v0.8.2</strong>
       <p>① 分辨率档 720p；② 启动页 WLAN 直连失败引导提示；③ 有线档 USB 重新接入自动重连（基于误读场景的休眠防御）；④ <strong>有线打断自动恢复</strong>（b05779b）：微信提示音把手机音乐暂停后车机自动补发 PLAY（WiredAutoResumePolicy，10 项单测；车机侧对「阻止暂停」无解、对「暂停后恢复」可解——结论修正见 4.3）；⑤ CI 浮动窗变体停编（94749c5）。三渠道核验通过，Gitee id=1465912、GitHub id=485786148。</p>
     </li>
+    <li>
+      <strong>0.8.3 (vc114) · sha256 待发版后补记　提交 03b95de / e3a776d · tag v0.8.3</strong>
+      <p>① 修复 Android 9 车机 CarPlay 必崩（P2pStateListener 缺失，运行时门禁 + runCatching，见 4.5①）；② 设置「USB 插线自动拉起」接通真实现（原为死开关，插 SD 卡唤醒应用无入口可关，见 4.6）。浮动窗变体停编后仅编 low。</p>
+    </li>
   </ol>
 
   <!-- ===== 主线排查 ===== -->
@@ -385,16 +389,33 @@ code.inline {
     <li><strong>处置</strong>：引导改车载热点（启动页已加提示）；可选改进 —— Android 9 车机默认建链方式改热点。</li>
   </ul>
 
+  <h2 class="heading">4.5 CarPlay 在 MENGBO S56_HQX（Android 9）上的两个发现（2026-12-17）</h2>
+  <ul class="list">
+    <li><strong>① Android 9 启动 CarPlay 必崩（已修，随 0.8.3）</strong>：建组前的 P2P 状态探针用隐藏 API requestP2pState，其监听器接口 P2pStateListener 在该 ROM 缺失，仅有 @RequiresApi(Q) 编译期标注无运行时门禁 → NoClassDefFoundError 三连崩（栈在 WiredAutoResumePolicyTest 同款崩溃报告，三份一致）。修复：SDK 门禁 + runCatching 兜底，见 WiredAutoResumePolicy 文件目录外的 WifiP2pGroupManager.kt / 提交 03b95de。</li>
+    <li><strong>② 该车疑似单射频策略，无线 CarPlay 判死</strong>：修好崩溃后建组能成功（p2p0 拿到 192.168.49.1 + dnsmasq 起来），但 P2P 组每 ~5 秒被 uid=1000 的系统服务 CMD_DISABLE_P2P 拆一次，iPhone 永远入不了组。同车 CarLink WLAN 直连完全正常（手机建组、车机 STA 角色），而「车机当 AP」的三条路（P2P 自建组 / 车机热点 / LocalOnlyHotspot）全部被同一策略挡 —— 用户实车佐证：该车「必须关热点」。结论：<strong>此车型 CarPlay 仅可用有线</strong>（iAP2 USB，不碰 Wi-Fi）。HiCar 有线实测能用（画质 720p 系手机侧协商，正常；略卡待查）。</li>
+  </ul>
+
+  <h2 class="heading">4.6 车友（Android 10 trinket）有线认线卡死待查（2026-12-17）</h2>
+  <ul class="list">
+    <li><strong>现象</strong>：无线 P2P 完全正常，有线一直连不上。证据链（设备信息截图）：手机已切进 AOA 配件模式（18D1:2D00 perms=true，授权已过）→ 但 sdkAoa poller=false（SDK 认线轮询线程死了）→ 手机每 ~11 秒重枚举一次（journal 里「AOA 守护已补调」成对反复出现）→ 数据通道永远建不完。</li>
+    <li><strong>疑点</strong>：手机挂在 Genesys USB Hub（05E3:0761）后面 —— SDK 对「已处于配件模式的手机」会先 resetDevice 复位再接管，复位经 hub 可能形成「复位→重枚举→再复位」死循环（待换口实验证实）。另：该 ROM 禁 app 读 logcat（SDK 日志采集 exit=1 反复），SDK 内部日志拿不到，定性证据缺口在这。</li>
+    <li><strong>待车友动作</strong>：①换 USB 口直插 / 换短线（绕开 hub）；②告知手机品牌型号与插线时手机端弹窗；③会 adb 的话抓一次 logcat（grep AOAHostSetup/AOAConnectManager）一锤定音。</li>
+    <li><strong>顺带修的存量 bug（随 0.8.3）</strong>：设置 → 自动连接「监听 USB 设备」是死开关（落盘函数空壳，什么也不控制）——插 U 盘/SD 卡拉起应用无 UI 入口可关。已接通真实现（停用 UsbAttachAlias 别名，PackageManager 持久化），改名「USB 插线自动拉起」，默认仍开，任何连接方式下可见（提交 e3a776d）。</li>
+  </ul>
+
   <!-- ===== 待办 ===== -->
   <h1 class="heading">五、待办与下一步</h1>
   <ul class="task-list">
     <li><span class="status-pill success">已解决</span> VIVO 车友有线认线（见 4.2 实测结果）；</li>
     <li><span class="status-pill success">已验证</span> OPPO 车友（截图 perms=false 那位）：升 0.8.0 实测主动授权弹窗生效、有线连接正常——授权机制差异修复闭环。</li>
     <li><span class="status-pill success">已验证</span> 车友「返回桌面断开」问题：升 0.8.1 后重开自动重连，症状消失（根因为车机未开自启动）。</li>
-    <li><span class="status-pill success">已决策</span> 0.8.2 已发版（三渠道核验通过）；浮动窗变体停编，Actions 只编 low（variants.yml 已改）。</li>
+    <li><span class="status-pill success">已决策</span> 0.8.2 已发版（三渠道核验通过）；0.8.3 已发版（CarPlay Android 9 必崩修复 + 插线拉起开关接通）；浮动窗变体停编，Actions 只编 low（variants.yml 已改）。</li>
     <li><span class="status-pill warning">待决策</span> Android 9 车机默认建链方式是否改成车载热点（当前 WLAN 直连连不上，见 4.4）。</li>
     <li><span class="status-pill warning">可选</span> 有线自动重连（56b81c8）保留或撤掉 —— 基于误读场景做的防御，当前休眠。</li>
-    <li><span class="status-pill warning">待实测</span> 作者上车验证：①有线投屏触摸 / 声音 / 画面（0.7.16 卡屏修复）；②CarLink 有线整链路；③有线打断自动恢复（见 4.3，微信消息→自动恢复、手动暂停不打扰、通话不恢复）。</li>
+    <li><span class="status-pill warning">待实测</span> 作者上车验证：①有线投屏触摸 / 声音 / 画面（0.7.16 卡屏修复）；②CarLink 有线整链路；③有线打断自动恢复（见 4.3）；④有线 CarPlay（见 4.5，该车仅剩有线一条路）。</li>
+    <li><span class="status-pill warning">待实测</span> 插线拉起开关（0.8.3 接通）：作者车机关闭后插 SD 卡不再唤醒应用。</li>
+    <li><span class="status-pill warning">待跟进</span> 车友 Android 10 有线认线卡死（见 4.6）：等换口实验结果；坐实 hub+复位循环后在 QPlay 侧加复位循环检测 + 跳过 reset。</li>
+    <li><span class="status-pill warning">待跟进</span> MENGBO 车机 ADB 恢复后确认是谁在发 CMD_DISABLE_P2P（见 4.5），坐实即收档。</li>
     <li><span class="status-pill warning">小改进</span> （未拍板）有线档「等待插线超时且无 USB 事件」时给用户一条 Toast 提示。</li>
     <li><span class="status-pill warning">小改进</span> 「USB 拉起忽略列表」目前只有默认英文 + 简中文案，其余 19 个语言回落英文；如需补齐照 values/strings.xml 的 usb_ignore_* 四条翻译即可。</li>
     <li><span class="status-pill warning">小清理</span> CarLife（CARLIFE 路径）老文案残留清理。</li>

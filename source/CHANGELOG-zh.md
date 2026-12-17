@@ -1,6 +1,7 @@
 # QPlay 0.8.3（iCAR03 fork）· 2026-12-17
 
 - **修复 Android 9 车机 CarPlay 必崩（P2pStateListener 缺失）**：实测 MENGBO S56_HQX（Android 9 / arm64 / 0.8.1）启动 CarPlay 三连崩，栈为 NoClassDefFoundError: WifiP2pManager$P2pStateListener。建组前的 P2P 状态探针（logP2pState）用了隐藏 API requestP2pState，其监听器接口在部分 ROM 上不存在，仅有 @RequiresApi(Q) 编译期标注、没有运行时门禁。现改为运行时 SDK 门禁 + runCatching 兜底：纯诊断用途，失败只降级为诊断日志，不再阻断 CarPlay 建组。
+- **设置「USB 插线自动拉起」接通真实现**：原「监听 USB 设备」开关是死开关（底层落盘函数空壳），插 U 盘 / 读卡器 / SD 卡都会唤醒应用且无入口可关。现改名「USB 插线自动拉起」并接通清单组件启停：关闭后插 SD 卡等不再唤起应用（PackageManager 持久记忆），应用已打开时插线连接不受影响；默认仍开，任何连接方式下均可见。
 
 # QPlay 0.8.2（iCAR03 fork）— 2026-12-17
 
