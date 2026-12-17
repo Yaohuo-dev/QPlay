@@ -128,6 +128,9 @@
     <string name="cast_fps_quick">FPS</string>
     <string name="cast_fps_30">30fps</string>
     <string name="cast_fps_60">60fps</string>
+    <string name="auto_resume_label">Auto resume</string>
+    <string name="auto_resume_on">On (wired only)</string>
+    <string name="auto_resume_off">Off</string>
     <string name="da_legal">QPlay is an independent third-party open-source project, built on DiAuto Pro and Open Headunit. It is not affiliated with, authorized by or endorsed by BYD, ICCOA, Google, Xiaomi, OPPO, vivo or their trademark owners. ICCOA CarLink is an in-car connectivity standard jointly initiated by Xiaomi, OPPO and vivo; Xiaomi CarWith, OPPO Car+ and vivo Jovi InCar are its three phone-side front ends, and QPlay is an independent receiver for it on the car side. All names and trademarks belong to their respective owners. This project is provided for learning and technical exchange only. Do not use it commercially. You are responsible for any consequences of its use.</string>
     <string name="hotspot_ap_off_notice">Car hotspot mode: the hotspot is OFF. Turn it on and pin it (system settings or the hotspot control tool), then come back to connect.</string>
     <string name="hotspot_ap_unknown_notice">Car hotspot mode: this head unit does not report the hotspot state. Please confirm it is ON and pinned in system settings.</string>
@@ -148,7 +151,7 @@
     <string name="mode_settings_hicar">HiCar settings</string>
     <string name="mode_settings_hicar_hint">Wired / wireless, car hotspot, band and Bluetooth address.</string>
     <string name="mode_settings_carlink">CarLink settings</string>
-    <string name="mode_settings_carlink_hint">Connection method, resolution and frame rate.</string>
+    <string name="mode_settings_carlink_hint">Connection method, resolution, frame rate and auto resume.</string>
     <string name="mode_settings_carplay">CarPlay settings</string>
     <string name="carplay_steps_title">Pairing steps</string>
     <string name="mode_settings_carplay_hint">iPhone Bluetooth pairing steps and hotspot tips.</string>

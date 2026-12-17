@@ -360,11 +360,13 @@ code.inline {
     <p><strong>实测结果（2026-12-16）</strong>：VIVO 车友 0.7.17 插线即连；作者比亚迪车机 0.8.0 debug 实测正常；OPPO 车友升 0.8.0 主动授权弹窗生效、有线正常；车友升 0.8.1 后「返回桌面断开」症状消失（根因为车机未开自启动，0.8.1 有线档重开自动重连兜住）。全链路闭环。</p>
   </aside>
 
-  <h2 class="heading">4.3 音频问题：微信提示音暂停音乐（仅有线）</h2>
+  <h2 class="heading">4.3 音频问题：微信提示音暂停音乐（仅有线）—— 已实现自动恢复，待实车验证</h2>
   <ul class="list">
     <li><strong>机制</strong>：有线时手机音频输出整个走 USB 通道，微信提示音与音乐挤同一条路 —— 微信一响，手机系统把音频焦点让给提示音，音乐应用暂停（投屏画面不受影响，视频流是另一条通道）。无线 / 热点模式下音乐走 Wi-Fi 独立流媒体通道，提示音留在手机扬声器，互不干扰 —— 与用户观察一致。</li>
-    <li><strong>车机侧无解</strong>：音频焦点是手机系统行为，QPlay 无权限干预。用户实测手动点播放即可恢复（音乐重新抢回焦点），投屏不受影响。</li>
-    <li><strong>根治方向（手机端）</strong>：投有线时把微信提示音静音 / 开勿扰。已写进交接说明供接手者参考。</li>
+    <li><strong>结论更新（2026-12-17）</strong>：原「车机侧无解」只对<strong>阻止暂停</strong>成立 —— 暂停是手机侧焦点行为，车机拦不住；但<strong>暂停后自动恢复</strong>可做：ICCOA 按键通道（<code class="inline">UCarAdapter.sendKeyEvent</code>，方控同一条路）能把 <code class="inline">KEY_CODE_MEDIA_PLAY</code> 发回手机，等价于用户手动点播放。三个现成信号支撑判定：①MusicInfo.isPlaying 实时上报手机音乐状态（播放→暂停跳变即打断信号）；②PhoneStateInfo.isVoipCall（SDK 内部就叫 isWechatQq）+ modem 通话状态可避开来电/微信语音通话；③通知/TTS 音源焦点事件可判「提示音正在响」，等它播完再恢复。</li>
+    <li><strong>已实现（本地，未发版）</strong>：<code class="inline">WiredAutoResumePolicy</code>（纯逻辑可单测）+ IccoaManager 集成。仅有线档生效：音乐播放→暂停且非用户操作（车机 3s 内发过 PAUSE 键 / 2.5s 内转发过触屏）时，等 1.5s（可 adb 调 <code class="inline">miauto_resume_delay</code>）且通知流播完后自动补发一次 PLAY；一次暂停最多补一次，不轮询重试。通话中 / 音乐 App 已销毁不介入；自动恢复后 8s 内再出现「非通知伴随」暂停视为用户反手，停止介入直到下次播放（微信连发两条消息有通知伴随，不会误判）。开关：CarLink 设置 →「打断自动恢复」，默认开。</li>
+    <li><strong>待实车验证</strong>：①微信来消息 → 音乐暂停约 1~2s 后自动恢复；②投屏上手动暂停 / 车机暂停键不被打扰；③来电与微信语音通话中不恢复；④看日志「通知伴随=是/否」取证微信提示音是否作为通知流推到车机（若恒为「否」，连发消息场景第二条会被反手规则误停，需按日志调判据）。<strong>执行判据</strong>：补发 PLAY 后日志出现「✗ 有线打断自动恢复：补发 PLAY 后 2500ms 音乐仍报暂停」＝该手机前端未执行按键（车机侧 sendKeyEvent 的 succeed 只代表发进控制通道，不证明手机执行）——陌生机型回传日志时按这行定性，按前端记录即可。</li>
+    <li><strong>根治方向（手机端，仍有效）</strong>：投有线时把微信提示音静音 / 开勿扰，可彻底避免暂停本身；自动恢复是车机侧的兜底补偿。</li>
   </ul>
 
   <h2 class="heading">4.4 WLAN 直连连不上（10008）</h2>
@@ -383,7 +385,7 @@ code.inline {
     <li><span class="status-pill warning">待决策</span> 0.8.2 是否发版（720P 档 + P2P 引导提示 + 有线自动重连）。</li>
     <li><span class="status-pill warning">待决策</span> Android 9 车机默认建链方式是否改成车载热点（当前 WLAN 直连连不上，见 4.4）。</li>
     <li><span class="status-pill warning">可选</span> 有线自动重连（56b81c8）保留或撤掉 —— 基于误读场景做的防御，当前休眠。</li>
-    <li><span class="status-pill warning">待实测</span> 作者上车验证：①有线投屏触摸 / 声音 / 画面（0.7.16 卡屏修复）；②CarLink 有线整链路。</li>
+    <li><span class="status-pill warning">待实测</span> 作者上车验证：①有线投屏触摸 / 声音 / 画面（0.7.16 卡屏修复）；②CarLink 有线整链路；③有线打断自动恢复（见 4.3，微信消息→自动恢复、手动暂停不打扰、通话不恢复）。</li>
     <li><span class="status-pill warning">小改进</span> （未拍板）有线档「等待插线超时且无 USB 事件」时给用户一条 Toast 提示。</li>
     <li><span class="status-pill warning">小改进</span> 「USB 拉起忽略列表」目前只有默认英文 + 简中文案，其余 19 个语言回落英文；如需补齐照 values/strings.xml 的 usb_ignore_* 四条翻译即可。</li>
     <li><span class="status-pill warning">小清理</span> CarLife（CARLIFE 路径）老文案残留清理。</li>

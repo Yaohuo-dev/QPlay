@@ -373,6 +373,50 @@ public class IccoaManager {
      */
     private volatile int heldPlayPauseCode = MediaKeyMap.NONE;
 
+    // ==================================================================
+    // 有线档打断自动恢复（2026-12-17）：微信提示音把手机音乐暂停后自动补发 PLAY。
+    // 判定全在 WiredAutoResumePolicy；这里只维护它要的现场信号与一次性调度。
+    // ==================================================================
+
+    /** 车机上次向手机发 PAUSE 键的时刻（0=从未）。用户主动暂停的判据之一。 */
+    private volatile long lastLocalPauseKeyAt = 0L;
+
+    /** 上次成功转发触屏的时刻（0=从未）。用户可能正在投屏上点暂停/点语音消息。 */
+    private volatile long lastTouchForwardAt = 0L;
+
+    /** 通知类音源（AI/通知/TTS/系统）最近一次焦点事件的时刻（0=从未）。 */
+    private volatile long lastNoticeFocusAt = 0L;
+
+    /** 通知类音源此刻是否正在出声（GAIN 置真，ABANDONED/LOSS 置假）。 */
+    private volatile boolean noticeStreamActive = false;
+
+    /** modem 通话中（CallInfo / PhoneStateInfo 任一上报非 IDLE）。 */
+    private volatile boolean modemCallActive = false;
+
+    /** 微信/QQ 语音通话中（PhoneStateInfo.isVoipCall）。 */
+    private volatile boolean voipCallActive = false;
+
+    /** 音乐应用是否已销毁（MusicInfo.isDestroyed）——用户关掉了 App，恢复无意义。 */
+    private volatile boolean musicAppDestroyed = false;
+
+    /** 上次自动补发 PLAY 的时刻（0=从未）。「用户反手」判定的锚点。 */
+    private volatile long lastAutoResumeAt = 0L;
+
+    /** 已因「用户反手暂停」停止介入，直到下一次自然播放才解除。 */
+    private volatile boolean autoResumeSuppressed = false;
+
+    /** 本次暂停是否「通知伴随」（日志取证用：微信提示音到底有没有作为通知流推到车机）。 */
+    private volatile boolean lastPauseCorrelated = false;
+
+    /** 是否有一次自动恢复在等待中。一次暂停最多补一次，绝不轮询重试。 */
+    private boolean autoResumePending = false;
+
+    /** 本轮等待的起点（算「等通知流播完」的上限用）。 */
+    private long autoResumeWaitStartAt = 0L;
+
+    /** 补发 PLAY 后的执行告警延迟：手机若没执行，日志里必须明说，免得在陌生前端上静默失效。 */
+    private static final long AUTO_RESUME_PROBE_MS = 2_500L;
+
     /**
      * 会话期间的链路保活锁（Wi-Fi 高性能 + CPU 部分唤醒）。
      *
@@ -642,6 +686,177 @@ public class IccoaManager {
         } catch (Throwable t) {
             log("✗ allowGainAudioFocus 异常: " + t);
         }
+    }
+
+    // ==================================================================
+    // 有线档打断自动恢复：调度与执行（判定在 WiredAutoResumePolicy）
+    // ==================================================================
+
+    /**
+     * 等待结束后的复核与执行。通知流还在出声就继续等（每 500ms 重查，上限 30s）；
+     * 条件变化（会话断 / 用户自己恢复 / 来电 / 用户按键触屏）则放弃本次。
+     */
+    private final Runnable autoResumeRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (!autoResumePending) return;
+            long now = SystemClock.uptimeMillis();
+            if (!sessionActive || musicPlaying) {
+                // 会话断了或音乐已经响起来（用户自己点了播放）——无声收工。
+                autoResumePending = false;
+                return;
+            }
+            if (!wiredAutoResumeEnabled()) {
+                autoResumePending = false;
+                log("有线自动恢复：等待期间开关被关掉 → 放弃本次");
+                return;
+            }
+            if (!WiredAutoResumePolicy.shouldFire(sessionActive, true, callActive(),
+                    musicAppDestroyed, autoResumeSuppressed,
+                    since(lastLocalPauseKeyAt, now), since(lastTouchForwardAt, now))) {
+                autoResumePending = false;
+                log("有线自动恢复：等待期间条件变化（通话=" + callActive()
+                        + " 应用销毁=" + musicAppDestroyed + " 用户按键/触屏）→ 放弃本次");
+                return;
+            }
+            if (WiredAutoResumePolicy.shouldKeepWaiting(noticeStreamActive, now - autoResumeWaitStartAt)) {
+                main.postDelayed(this, WiredAutoResumePolicy.POLL_MS);
+                return;
+            }
+            autoResumePending = false;
+            fireAutoResume(now);
+        }
+    };
+
+    /**
+     * 补发 PLAY 后的执行告警：2.5s 后手机仍报暂停、且途中没有任何「播放」跳变，说明
+     * 该手机前端没执行按键（或音乐 App 拒绝恢复）。车机侧看不到手机执行结果（
+     * {@code sendKeyEventToPhone} 的 succeed 只代表发进了控制通道），这条日志就是唯一判据 ——
+     * 群友用陌生机型回传日志时，一眼就能定位是不是前端不支持。
+     *
+     * <p>音乐有跳变时（执行成功→onMusicResumed / 被执行后又暂停→onMusicPausedByPhone）
+     * 两条路都会把它撤掉，不会误报。
+     */
+    private final Runnable autoResumeProbeRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (!sessionActive || musicPlaying || autoResumePending) return;
+            long now = SystemClock.uptimeMillis();
+            if (lastAutoResumeAt == 0L || now - lastAutoResumeAt < AUTO_RESUME_PROBE_MS) return;
+            log("✗ 有线打断自动恢复：补发 PLAY 后 " + AUTO_RESUME_PROBE_MS
+                    + "ms 音乐仍报暂停 —— 该手机前端可能未执行按键（或音乐 App 拒组恢复）。"
+                    + "环境取证：transport=USB、已停介入=" + autoResumeSuppressed
+                    + "、距车机PAUSE键=" + since(lastLocalPauseKeyAt, now) + "ms"
+                    + "、距触屏=" + since(lastTouchForwardAt, now) + "ms");
+        }
+    };
+
+    /**
+     * 向手机补发一次 PLAY（DOWN+UP，与方控同一条按键通道）。
+     *
+     * <p>刻意<b>不</b>把 musicPlaying 乐观置真：手机若执行了，下一条 MusicInfo 自然报 true；
+     * 若被忽略，musicPlaying 保持 false、不会再有新的跳变 —— 一次暂停最多补一次，不会循环重试。
+     */
+    private void fireAutoResume(long now) {
+        UCarAdapter a = adapter;
+        if (a == null) return;
+        try {
+            boolean okDown = a.sendKeyEvent(UCarCommon.KeyEventActionType.KEY_EVENT_ACTION_DOWN,
+                    UCarCommon.KeyCodeType.KEY_CODE_MEDIA_PLAY, 0);
+            boolean okUp = a.sendKeyEvent(UCarCommon.KeyEventActionType.KEY_EVENT_ACTION_UP,
+                    UCarCommon.KeyCodeType.KEY_CODE_MEDIA_PLAY, 0);
+            lastAutoResumeAt = now;
+            log("★ 有线打断自动恢复：已向手机补发 PLAY（通知伴随=" + (lastPauseCorrelated ? "是" : "否")
+                    + "，等待 " + (now - autoResumeWaitStartAt) + "ms）down=" + okDown + " up=" + okUp
+                    + " —— 手机是否执行看下一条 MusicInfo");
+            // 通道没就绪（两个都 false）时发送本就失败，告警没有意义（上面已有 ✗ 行）。
+            if (okDown || okUp) main.postDelayed(autoResumeProbeRunnable, AUTO_RESUME_PROBE_MS);
+        } catch (Throwable t) {
+            log("✗ 有线自动恢复补发 PLAY 异常: " + t);
+        }
+    }
+
+    /**
+     * MusicInfo 报「播放→暂停」：安排一次自动恢复（仅有线档）。
+     *
+     * <p>这是微信提示音打断的唯一直观信号：手机端音乐应用被焦点抢占暂停，CarLink 服务
+     * 把状态推过来。现有音频看门狗只管「手机还在放、车机没声」，管不了这种「手机自己停了」。
+     */
+    private void onMusicPausedByPhone() {
+        cancelAutoResume();
+        if (!wiredAutoResumeEnabled() || !usbLinkActive() || !sessionActive) return;
+        long now = SystemClock.uptimeMillis();
+        boolean correlated = WiredAutoResumePolicy.isCorrelated(
+                noticeStreamActive, since(lastNoticeFocusAt, now));
+        // 反手判定要在安排之前：刚恢复又停、且没有通知伴随 → 用户明确要停。
+        if (WiredAutoResumePolicy.isFightBack(correlated, since(lastAutoResumeAt, now))) {
+            autoResumeSuppressed = true;
+            log("有线自动恢复：恢复后紧接着又暂停且无通知伴随 → 视为用户手动暂停，"
+                    + "停止介入直到下次播放");
+            return;
+        }
+        if (!WiredAutoResumePolicy.shouldSchedule(true, true, sessionActive,
+                musicAppDestroyed, callActive(), autoResumeSuppressed,
+                since(lastLocalPauseKeyAt, now), since(lastTouchForwardAt, now))) {
+            log("有线自动恢复：本次不介入（通话=" + callActive() + " 应用销毁=" + musicAppDestroyed
+                    + " 已停介入=" + autoResumeSuppressed
+                    + " 距车机PAUSE键=" + since(lastLocalPauseKeyAt, now) + "ms"
+                    + " 距触屏=" + since(lastTouchForwardAt, now) + "ms）");
+            return;
+        }
+        lastPauseCorrelated = correlated;
+        autoResumeWaitStartAt = now;
+        autoResumePending = true;
+        long delay = resumeDelayMs();
+        main.postDelayed(autoResumeRunnable, delay);
+        log("★ 有线打断自动恢复：音乐在手机侧被暂停（通知伴随=" + (correlated ? "是" : "否")
+                + "），" + delay + "ms 后若无用户动作/通话则补发 PLAY");
+    }
+
+    /** MusicInfo 报「暂停→播放」：解除反手抑制、撤掉待执行的恢复（音乐已经响了）。 */
+    private void onMusicResumed() {
+        autoResumeSuppressed = false;
+        cancelAutoResume();
+    }
+
+    private void cancelAutoResume() {
+        autoResumePending = false;
+        main.removeCallbacks(autoResumeRunnable);
+        main.removeCallbacks(autoResumeProbeRunnable);
+    }
+
+    private boolean callActive() { return modemCallActive || voipCallActive; }
+
+    /** 时间戳→距今毫秒；0=从未发生过，给一个足够大的值让守卫自然通过。 */
+    private static long since(long ts, long now) {
+        return ts == 0L ? Long.MAX_VALUE / 2 : now - ts;
+    }
+
+    /** 设置开关（与 Settings.wiredAutoResume 同键同文件）：默认开，仅有线档生效。 */
+    private boolean wiredAutoResumeEnabled() {
+        try {
+            return appCtx.getSharedPreferences(PREF_FILE, Context.MODE_PRIVATE)
+                    .getBoolean("wired_auto_resume", true);
+        } catch (Throwable t) {
+            return true;
+        }
+    }
+
+    /**
+     * 基础等待时长的运行时覆盖：{@code adb shell settings put global miauto_resume_delay 2500}
+     * （200..10000 有效，其余/未设 = 默认 {@link WiredAutoResumePolicy#RESUME_DELAY_MS}）。
+     * 与 miauto_nav_usage 同一套路：首次实车取证时不用重编包就能调参。
+     */
+    private long resumeDelayMs() {
+        try {
+            String raw = android.provider.Settings.Global.getString(
+                    appCtx.getContentResolver(), "miauto_resume_delay");
+            if (raw != null) {
+                long v = Long.parseLong(raw.trim());
+                if (v >= 200L && v <= 10_000L) return v;
+            }
+        } catch (Throwable ignored) { }
+        return WiredAutoResumePolicy.RESUME_DELAY_MS;
     }
 
     /**
@@ -1474,6 +1689,7 @@ public class IccoaManager {
         }
 
         if (ok) {
+            lastTouchForwardAt = SystemClock.uptimeMillis();   // 打断自动恢复：用户正在操作手机界面
             if (touchSent++ == 0) {
                 log("✓ 触摸回传已接通 —— 车机屏幕可以直接操作手机（UIBC）");
             }
@@ -1536,7 +1752,11 @@ public class IccoaManager {
         // 注意只翻状态、不重算本次键值：本次键值已在上面固定。
         if (down && MediaKeyMap.isPlayPauseFamily(androidKeyCode)) {
             if (sdkCode == UCarCommon.KeyCodeType.KEY_CODE_MEDIA_PLAY.getValue()) musicPlaying = true;
-            else if (sdkCode == UCarCommon.KeyCodeType.KEY_CODE_MEDIA_PAUSE.getValue()) musicPlaying = false;
+            else if (sdkCode == UCarCommon.KeyCodeType.KEY_CODE_MEDIA_PAUSE.getValue()) {
+                musicPlaying = false;
+                // 打断自动恢复：这是用户主动暂停，紧随其后的 MusicInfo 暂停跳变不介入。
+                lastLocalPauseKeyAt = SystemClock.uptimeMillis();
+            }
         }
         boolean ok;
         try {
@@ -1583,6 +1803,17 @@ public class IccoaManager {
         musicFocus = AudioFocusPolicy.NO_EVENT;
         musicFocusAt = 0L;
         lastAudioFocusAttemptAt = 0L;
+        // 打断自动恢复：会话结束撤掉待执行的恢复，现场信号全部清零（下一会话重新取证）。
+        cancelAutoResume();
+        autoResumeSuppressed = false;
+        lastAutoResumeAt = 0L;
+        lastLocalPauseKeyAt = 0L;
+        lastTouchForwardAt = 0L;
+        lastNoticeFocusAt = 0L;
+        noticeStreamActive = false;
+        modemCallActive = false;
+        voipCallActive = false;
+        musicAppDestroyed = false;
         UCarAdapter a = adapter;
         if (a != null) {
             try {
@@ -3098,12 +3329,14 @@ public class IccoaManager {
         }
 
         @Override public void onMusicInfoReceived(String phoneId, UCarCommon.MusicInfo info) {
-            // 两个用途：
+            // 三个用途：
             //  1. 把「播放/暂停」这一颗按键翻成 PLAY 或 PAUSE（见 MediaKeyMap）；
-            //  2. 音频看门狗拿它当「现在应该有声音」的唯一信号（见 AudioFocusPolicy）。
+            //  2. 音频看门狗拿它当「现在应该有声音」的唯一信号（见 AudioFocusPolicy）；
+            //  3. 有线档打断自动恢复拿「播放→暂停」跳变当微信打断的信号（见 WiredAutoResumePolicy）。
             if (info != null) {
                 boolean playing = info.isPlaying();
                 boolean wasPlaying = musicPlaying;
+                musicAppDestroyed = info.isDestroyed();
                 if (!playing) audioFocusStrikes = 0;   // 停了就重新给满额度
                 if (playing != wasPlaying) {
                     log("音乐状态：" + (playing ? "播放中" : "已停止/暂停")
@@ -3112,13 +3345,40 @@ public class IccoaManager {
                 musicPlaying = playing;
                 // 额度用尽后看门狗会停摆（避免空转），这里在「重新开始放歌」时把它叫醒。
                 if (playing && !wasPlaying) armAudioFocusGuard();
+                // 打断自动恢复：只认跳变，一次暂停最多补一次 PLAY。
+                if (playing != wasPlaying) {
+                    if (playing) onMusicResumed();
+                    else onMusicPausedByPhone();
+                }
             }
         }
-        @Override public void onCallInfoReceived(String phoneId, UCarCommon.CallInfo info) { }
-        @Override public void onPhoneStateInfoReceived(String phoneId, UCarCommon.PhoneStateInfo info) { }
+        @Override public void onCallInfoReceived(String phoneId, UCarCommon.CallInfo info) {
+            // 打断自动恢复的通话守卫：通话中的暂停是应该的，不能去恢复。
+            if (info == null) return;
+            UCarCommon.CallState s = info.getCallState();
+            modemCallActive = s != null
+                    && s != UCarCommon.CallState.IDLE
+                    && s != UCarCommon.CallState.UNKNOWN_STATE;
+        }
+        @Override public void onPhoneStateInfoReceived(String phoneId, UCarCommon.PhoneStateInfo info) {
+            // isVoipCall = 微信/QQ 语音通话（SDK toString 里就叫 isWechatQq）。
+            if (info == null) return;
+            UCarCommon.CallState s = info.getModemCallState();
+            modemCallActive = s != null
+                    && s != UCarCommon.CallState.IDLE
+                    && s != UCarCommon.CallState.UNKNOWN_STATE;
+            voipCallActive = info.isVoipCall();
+        }
         @Override public void onPOIReceived(String phoneId, UCarCommon.POIAddress poi) { }
         @Override
         public void onAudioFocusChanged(UCarCommon.AudioType type, int focus) {
+            // 打断自动恢复：通知类音源的焦点事件是「微信提示音正在响」的取证点，
+            // 也用来决定「等提示音播完再恢复」。只在有线档才有意义，但记录本身无副作用。
+            if (type != null && WiredAutoResumePolicy.isNoticeStream(type.getValue())) {
+                lastNoticeFocusAt = SystemClock.uptimeMillis();
+                if (focus == 1) noticeStreamActive = true;
+                else if (focus == -5 || focus == -1 || focus == -4) noticeStreamActive = false;
+            }
             // SDK 的焦点状态机走这里。它自己只会「申请一次」，失败或永久丢失之后不再重试
             // （一次性闩，见 AudioFocusPolicy），所以必须由我们把事件记下来、在合适的时候补。
             boolean isMusic = type != null

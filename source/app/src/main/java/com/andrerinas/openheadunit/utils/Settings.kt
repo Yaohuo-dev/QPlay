@@ -883,6 +883,15 @@ class Settings(private val context: Context) {
         get() = lowendPrefs.getInt("cast_resolution2", 0)
         set(value) { lowendPrefs.edit().putInt("cast_resolution2", value.coerceIn(0, 2)).apply() }
 
+    /**
+     * 有线档打断自动恢复（2026-12-17）：微信提示音等把手机音乐暂停后，车机自动补发
+     * PLAY 恢复播放（判定见 WiredAutoResumePolicy）。仅有线档生效 —— 无线/热点音乐走
+     * 独立通道，本就不受提示音影响。默认开。与 IccoaManager 同键同文件（mi_auto_lowend）。
+     */
+    var wiredAutoResume: Boolean
+        get() = lowendPrefs.getBoolean("wired_auto_resume", true)
+        set(value) { lowendPrefs.edit().putBoolean("wired_auto_resume", value).apply() }
+
     var separateAudioStreams: Boolean
         get() = prefs.getBoolean("separate-audio-streams", false)
         set(value) { prefs.edit().putBoolean("separate-audio-streams", value).apply() }

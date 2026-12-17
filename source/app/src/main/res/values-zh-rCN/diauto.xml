@@ -96,6 +96,9 @@
     <string name="cast_fps_quick">帧率</string>
     <string name="cast_fps_30">30帧</string>
     <string name="cast_fps_60">60帧</string>
+    <string name="auto_resume_label">打断自动恢复</string>
+    <string name="auto_resume_on">开（仅有线生效）</string>
+    <string name="auto_resume_off">关</string>
     <string name="da_legal">QPlay 是独立的第三方开源项目，以 DiAuto Pro 与 Open Headunit 为基座，与比亚迪（BYD）、ICCOA、Google、小米、OPPO、vivo 及其商标持有者均无任何隶属、授权或合作关系。ICCOA CarLink 是由小米、OPPO、vivo 联合发起的车内互联标准；小米 CarWith、OPPO Car+ 车联与 vivo Jovi InCar 是它在手机侧的三个前端，QPlay 则是它在车机侧的独立接收端。文中提及的名称与商标归各自所有者所有。本项目仅供学习与技术交流使用，请勿用于商业用途；使用所产生的一切后果由使用者自行承担。</string>
     <string name="hotspot_ap_off_notice">车载热点模式：热点尚未开启。请先打开并固定车机热点（系统设置或热点控制工具），再回来连接。</string>
     <string name="hotspot_ap_unknown_notice">车载热点模式：本车机读不到热点状态。请到系统设置确认热点已打开并固定。</string>
@@ -123,7 +126,7 @@
     <string name="mode_settings_hicar">HiCar 设置</string>
     <string name="mode_settings_hicar_hint">有线 / 无线、车机热点、频段与蓝牙地址。</string>
     <string name="mode_settings_carlink">CarLink 设置</string>
-    <string name="mode_settings_carlink_hint">连接方式、分辨率与帧率。</string>
+    <string name="mode_settings_carlink_hint">连接方式、分辨率、帧率与打断自动恢复。</string>
     <string name="mode_settings_carplay">CarPlay 设置</string>
     <string name="carplay_steps_title">配对步骤</string>
     <string name="mode_settings_carplay_hint">iPhone 蓝牙配对步骤与热点提示。</string>

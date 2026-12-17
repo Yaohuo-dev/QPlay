@@ -88,6 +88,13 @@ class ModeSettingsFragment : Fragment(R.layout.fragment_mode_settings) {
             AppLog.i("ModeSettings(CarLink): 帧率 → " + fps + "fps（下次连接生效）")
             refreshCarLinkSettings(root)
         }
+        // 打断自动恢复（开/关）：有线档微信提示音暂停音乐后自动补发 PLAY，即时生效。
+        root.findViewById<View>(R.id.mode_carlink_auto_resume).setOnClickListener {
+            val enabled = !app.settings.wiredAutoResume
+            app.settings.wiredAutoResume = enabled
+            AppLog.i("ModeSettings(CarLink): 打断自动恢复 → " + (if (enabled) "开" else "关") + "（仅有线档生效）")
+            refreshCarLinkSettings(root)
+        }
         refreshCarLinkSettings(root)
     }
 
@@ -103,6 +110,8 @@ class ModeSettingsFragment : Fragment(R.layout.fragment_mode_settings) {
             })
         root.findViewById<TextView>(R.id.mode_carlink_fps_value).text =
             getString(if (settings.castFps == 60) R.string.cast_fps_60 else R.string.cast_fps_30)
+        root.findViewById<TextView>(R.id.mode_carlink_auto_resume_value).text =
+            getString(if (settings.wiredAutoResume) R.string.auto_resume_on else R.string.auto_resume_off)
     }
 
     companion object {
