@@ -40,6 +40,8 @@
     <string name="cast_res_2k">2K</string>
     <string name="cast_res_1080">1080p</string>
     <string name="cast_res_720">720p</string>
+    <!-- 部分车机 Wi-Fi Direct 建不起数据链路（10008）：直连失败引导改车载热点（2026-12-17 用户要求）。 -->
+    <string name="carlink_p2p_fail_notice">若 WLAN 直连无法连接，请改用车载热点模式。</string>
     <string name="cast_res_changed">分辨率已切换，重新连接后生效</string>
     <!-- 热点控制工具分发（iCAR03，2026-11-17）：APK 内置 assets，点击即装/拉起。 -->
 
