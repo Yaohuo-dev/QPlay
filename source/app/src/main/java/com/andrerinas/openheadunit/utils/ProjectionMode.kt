@@ -13,7 +13,7 @@ import android.content.Context
  */
 enum class ProjectionMode(val label: String, val description: String) {
     CARLINK("CarLink", "ICCOA 车联（小米/OPPO/vivo）"),
-    CARLIFE("CarLife", "百度 CarLife+（USB 有线）"),
+    CARLIFE("CarLife+", "百度 CarLife+（USB 有线）"),
     CARPLAY("CarPlay", "苹果 CarPlay（iPhone）");
 
     companion object {

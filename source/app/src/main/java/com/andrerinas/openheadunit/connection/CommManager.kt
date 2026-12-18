@@ -102,6 +102,22 @@ class CommManager(
      *         framework have it - Back must still close the mirror when no session exists.
      */
     fun sendKey(keyCode: Int, isPress: Boolean, downTime: Long? = null, source: String = "unknown"): Boolean {
+        // CarLife 模式：方控直接转发到 CarLife+ 的硬按键通道（0x68008）。
+        val carlifeActive = runCatching {
+            com.andrerinas.openheadunit.carlife.CarLifePlusBridge.isRunning()
+        }.getOrDefault(false)
+        val carlifeSessionActive = runCatching {
+            com.andrerinas.openheadunit.carlife.CarLifeManager.isSessionActive()
+        }.getOrDefault(false)
+        AppLog.i("CommManager: sendKey keyCode=$keyCode isPress=$isPress src=$source carlifeRunning=$carlifeActive carlifeSession=$carlifeSessionActive")
+        if (carlifeActive || carlifeSessionActive) {
+            val sent = runCatching {
+                com.andrerinas.openheadunit.carlife.CarLifePlusBridge.sendHardKey(keyCode)
+            }.getOrDefault(false)
+            AppLog.i("CommManager: TX Key -> CarLife+=$keyCode (isPress=$isPress) src=$source -> $sent")
+            return sent
+        }
+
         // QPlay runs ICCOA only. The gate asks the ICCOA session directly; the AA
         // TransportStarted check below can no longer be true and is kept only to preserve
         // the original gate shape ("either link up").

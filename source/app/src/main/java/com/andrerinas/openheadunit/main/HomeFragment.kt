@@ -1325,8 +1325,10 @@ class HomeFragment : Fragment() {
 
             ProjectionMode.CARLIFE -> {
                 CarLifeManager.init(requireContext().applicationContext)
-                // 本轮首页只开放 USB 有线。AOA 在「打开投屏」后启动，避免仅浏览 Tab 就切换手机 USB 模式。
-                AppLog.i("HomeFragment: CarLife 已选择 USB 有线，等待打开投屏")
+                // 有线模式：插线即自动连接，不需要手动点「打开投屏」。
+                // 「打开投屏」只用于从首页返回投屏页。
+                registerCarLifeUsbAutoConnect()
+                AppLog.i("HomeFragment: CarLife 已选择 USB 有线，等待插线自动连接")
             }
 
             ProjectionMode.CARPLAY -> {
@@ -1759,7 +1761,18 @@ class HomeFragment : Fragment() {
                 // 提示用户切换车载热点（MTK 8321 用户实测：10003 循环 + 手机被反复弹窗骚扰）。
                 launch { app.icocaBridge.connectFailed.collect { onCarLinkConnectFailed(it) } }
                 // CarLife 会话状态（2026-12-03）：启动页按钮要在「打开投屏 ⇄ 断开连接」之前切换。
-                launch { CarLifeManager.state.collect { renderCarLifeSessionUi() } }
+                // 有线自动连接：状态变为 connected 时自动打开投屏页。
+                launch {
+                    var wasConnected = CarLifeManager.state.value.connected
+                    CarLifeManager.state.collect { s ->
+                        if (!wasConnected && s.connected && currentMode == ProjectionMode.CARLIFE) {
+                            AppLog.i("HomeFragment: CarLife 有线自动连接成功 — 自动打开投屏页")
+                            openCarLifeProjection()
+                        }
+                        wasConnected = s.connected
+                        renderCarLifeSessionUi()
+                    }
+                }
                 // CarPlay 会话状态（2026-12-03 晚）：会话现在跨页面持续，首页要能看到并断开它。
                 launch { CarPlayRuntime.state.collect { renderCarPlaySessionUi() } }
             }
@@ -1994,7 +2007,25 @@ class HomeFragment : Fragment() {
     /** CarLife 投屏页自带 SDK init + AOA 连接（见 CarLifeProjectionActivity.onCreate）。 */
     private fun openCarLifeProjection() {
         CarLifeManager.init(requireContext().applicationContext)
+        // 有线模式：会话已在跑就直接回投屏页；没跑就启动连接并打开投屏页（首次点击也能用）。
+        if (!CarLifeManager.isSessionActive() && !CarLifeManager.state.value.connected) {
+            CarLifeManager.startConnect(wireless = false)
+        }
         OwnScreenStart.start(requireActivity(), CarLifeProjectionActivity.intent(requireActivity()))
+    }
+
+    /** 有线 CarLife：插线即自动连接，不需要手动点「打开投屏」。 */
+    private fun registerCarLifeUsbAutoConnect() {
+        val filter = android.content.IntentFilter(android.hardware.usb.UsbManager.ACTION_USB_DEVICE_ATTACHED)
+        requireContext().registerReceiver(object : android.content.BroadcastReceiver() {
+            override fun onReceive(context: android.content.Context, intent: android.content.Intent) {
+                if (intent.action != android.hardware.usb.UsbManager.ACTION_USB_DEVICE_ATTACHED) return
+                if (currentMode != ProjectionMode.CARLIFE) return
+                if (CarLifeManager.isSessionActive() || CarLifeManager.state.value.connected) return
+                AppLog.i("HomeFragment: CarLife USB 设备接入 — 自动启动有线连接")
+                CarLifeManager.startConnect(wireless = false)
+            }
+        }, filter)
     }
 
     /** CarPlay 投屏页在 surfaceCreated 里拉起协议栈（见 CarPlayProjectionActivity）。 */

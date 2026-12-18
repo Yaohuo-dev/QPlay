@@ -161,11 +161,11 @@
     <string name="hicar_bt_address_invalid">Invalid Bluetooth address format, expected AA:BB:CC:DD:EE:FF</string>
     <!-- 三模式各自的档位说明：切模式时同步换掉，并据此显示/隐藏对应的 Tab。 -->
     <string name="mode_hint_carlink">ICCOA CarLink (Xiaomi / OPPO / vivo) · wireless or USB · 2K / 1080p · 30 / 60 fps</string>
-    <string name="mode_hint_carlife">Baidu CarLife+ (Android) · USB wired (AOA) · resolution negotiated by the phone · audio requires on-device verification</string>
+    <string name="mode_hint_carlife">Baidu CarLife+ (Android) · USB wired (AOA) · resolution controlled by the phone CarLife+ component · audio channel also in that component · OPPO phones need to download the Baidu CarLife+ component from the app store</string>
     <string name="mode_hint_carplay">Apple CarPlay (nothing to install on the iPhone) · Pair the iPhone with the car in Settings → Bluetooth first · Without Wi-Fi Direct, QPlay reuses the CAR HOTSPOT: turn it on in the car settings first and join it from the iPhone · MFi authentication is emulated in software</string>
     <string name="mode_switched">Switched to %1$s</string>
-    <string name="da_hint_carlife">CarLife USB wired: connect a data cable, tap Open projection, and follow the phone prompts. No hotspot or pairing code is needed. MEDIA, navigation and voice audio still require on-device verification.</string>
-    <string name="da_hint_carlife_wireless">Baidu CarLife wireless: this unit is at %1$s. Put the phone on the same Wi-Fi (or make the car join the phone hotspot), then open CarLife on the phone — it broadcasts to UDP 7999 here and connects by itself.</string>
+    <string name="da_hint_carlife">CarLife+ USB wired: connect a data cable, tap Open projection, and follow the phone prompts. No hotspot or pairing code is needed. Resolution is controlled by the phone CarLife+ component; the audio channel is also in that component. OPPO phones need to download the Baidu CarLife+ component from the app store.</string>
+    <string name="da_hint_carlife_wireless">Baidu CarLife+ wireless: this unit is at %1$s. Put the phone on the same Wi-Fi (or make the car join the phone hotspot), then open CarLife+ on the phone — it broadcasts to UDP 7999 here and connects by itself.</string>
 
     <!-- CarPlay 协议栈（wheelplay 移植）所需文案 -->
     <string name="host_large">Large</string>

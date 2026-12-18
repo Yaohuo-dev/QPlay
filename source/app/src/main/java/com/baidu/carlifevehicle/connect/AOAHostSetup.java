@@ -511,6 +511,21 @@ public class AOAHostSetup {
             return false;
         } else {
             retryAccessoryMode = 0;
+            // ★ 2026-12-18 九修：从 CarLink 切到 CarLife 时，配件身份是 CarLink 写入的，
+            //   CarLife 没写入过自己的身份（mArmedSerial == null）。手机端按 CarLink 身份
+            //   启动 CarLink 服务，不会启动 CarLife 服务。
+            //   必须 re-arm（SEND_IDENT + START_ACCESSORY）强制手机按 CarLife 身份重新识别。
+            //   之前 re-arm 失败是因为 onUsbDeviceEvent(detach) 重置了 mArmedSerial 导致死循环，
+            //   已修复（detach 不再重置 mArmedSerial）。现在 re-arm 后手机重枚举，
+            //   mArmedSerial 被 changeToAccessoryMode 设置，下一轮扫描直接 claim。
+            if (mArmedSerial == null) {
+                LogUtil.e(TAG, "accessory identity not ours (armedSerial=null) — re-arming with CarLife identity");
+                boolean armed = reArmAccessory();
+                LogUtil.e(TAG, "re-arm with CarLife identity -> " + armed);
+                mArmedSerial = "rearming";
+                uninitUsbDevice();
+                return false;
+            }
             // ★ 2026-12-03：设备**已经**在配件模式时也必须重发一次 ident 字符串。
             //   实测（一加 15 pid 2d01）：手机是被上一个车机端（CarMore）切到 accessory 的，
             //   它那边的 CarLife 会话还挂在前一个 ident 上；我们直接 claimInterface 接管后
@@ -808,7 +823,11 @@ public class AOAHostSetup {
             ConnectClient.getInstance().setIsConnected(false);
             initParams();
             isRequestPermission = false;
-            mArmedSerial = null;
+            // ★ 2026-12-18：不要重置 mArmedSerial。AOA 切换时手机会 DETACH→ATTACH 重枚举，
+            //   重置后手机以配件模式重新枚举时 mArmedSerial 又变 null，导致"身份不是自己的"
+            //   检测反复触发、关闭连接、再等退出……无限循环，CarLife 身份永远写不进去。
+            //   mArmedSerial 只在 changeToAccessoryMode() 写入身份时设置，下次手机以普通模式
+            //   接入时自然覆盖，不需要在 detach 时清空。
             mArmedDeviceId = -1;
             mArmedAt = 0L;
             mAoaReArmExhausted = false;

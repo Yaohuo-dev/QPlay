@@ -1,7 +1,13 @@
 package com.andrerinas.openheadunit.carlife
 
 import android.app.Activity
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
+import android.hardware.usb.UsbManager
+import android.media.session.MediaSession
+import android.media.session.PlaybackState
 import android.os.Bundle
 import android.view.SurfaceHolder
 import android.view.SurfaceView
@@ -40,6 +46,58 @@ class CarLifeProjectionActivity : AppCompatActivity() {
         videoW = w
         videoH = h
         fitSurfaceToVideo()
+    }
+
+    /** 拔线即断开并回首页：用户拔线就是要走了，不该停在"正在连接"界面。 */
+    private val usbDetachReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (intent.action == UsbManager.ACTION_USB_DEVICE_DETACHED) {
+                AppLog.i("CarLifeProjection: USB 拔出 — 立即断开并回首页")
+                CarLifeManager.disconnect()
+                exitToHome()
+            }
+        }
+    }
+
+    /**
+     * 方向盘方控 MediaSession：车机系统把方向盘媒体键派给"最近活跃 MediaSession"，
+     * 而不是发 MEDIA_BUTTON 广播。没有这个会话，方控按键被车机系统直接消费，到不了手机端。
+     * 和 CarLink 的 SteeringWheelKeyForwarder 同构。
+     */
+    private var mediaSession: MediaSession? = null
+
+    private fun createMediaSession() {
+        if (mediaSession != null) return
+        val session = MediaSession(applicationContext, "CarLifeSteeringWheel")
+        session.setFlags(MediaSession.FLAG_HANDLES_MEDIA_BUTTONS or MediaSession.FLAG_HANDLES_TRANSPORT_CONTROLS)
+        session.setCallback(object : MediaSession.Callback() {
+            override fun onMediaButtonEvent(mediaButtonIntent: Intent): Boolean {
+                val event = mediaButtonIntent.getParcelableExtra<android.view.KeyEvent>(Intent.EXTRA_KEY_EVENT)
+                    ?: return super.onMediaButtonEvent(mediaButtonIntent)
+                if (event.action == android.view.KeyEvent.ACTION_DOWN && event.repeatCount > 0) return true
+                val isDown = event.action == android.view.KeyEvent.ACTION_DOWN
+                AppLog.i("CarLifeProjection: MediaSession key code=${event.keyCode} action=${if (isDown) "DOWN" else "UP"}")
+                val ok = CarLifePlusBridge.sendHardKey(event.keyCode)
+                AppLog.i("CarLifeProjection: MediaSession -> CarLife+ sendHardKey=$event.keyCode -> $ok")
+                return ok || super.onMediaButtonEvent(mediaButtonIntent)
+            }
+        })
+        session.setPlaybackState(PlaybackState.Builder()
+            .setState(PlaybackState.STATE_PLAYING, PlaybackState.PLAYBACK_POSITION_UNKNOWN, 1.0f)
+            .setActions(PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or
+                PlaybackState.ACTION_PLAY_PAUSE or PlaybackState.ACTION_SKIP_TO_NEXT or
+                PlaybackState.ACTION_SKIP_TO_PREVIOUS or PlaybackState.ACTION_STOP)
+            .build())
+        mediaSession = session
+        AppLog.i("CarLifeProjection: MediaSession created — 方控按键将被转发到手机端")
+    }
+
+    private fun releaseMediaSession() {
+        mediaSession?.let {
+            it.release()
+            mediaSession = null
+            AppLog.i("CarLifeProjection: MediaSession released")
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -105,6 +163,16 @@ class CarLifeProjectionActivity : AppCompatActivity() {
         // CarLife 首页当前只开放 USB 有线；这里保留幂等兜底，但不启动无线扫描。
         val wireless = false
         CarLifeManager.ensureWirelessScanning(wireless)
+        // 监听拔线：立即断开回首页，不停在"正在连接"界面。
+        registerReceiver(usbDetachReceiver, IntentFilter(UsbManager.ACTION_USB_DEVICE_DETACHED))
+        // 创建 MediaSession：车机系统把方向盘媒体键派给"最近活跃 MediaSession"。
+        createMediaSession()
+    }
+
+    override fun onPause() {
+        super.onPause()
+        try { unregisterReceiver(usbDetachReceiver) } catch (_: Exception) {}
+        releaseMediaSession()
     }
 
     private val surfaceCallback = object : SurfaceHolder.Callback {
@@ -193,6 +261,7 @@ class CarLifeProjectionActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         com.qplay.app.floating.ProjectionRegistry.leave(this)
+        releaseMediaSession()
         // 摘掉视频尺寸回调，避免静态单例持有已销毁的 Activity。
         if (CarLifeManager.onVideoSizeUi === onVideoSize) {
             CarLifeManager.onVideoSizeUi = null
