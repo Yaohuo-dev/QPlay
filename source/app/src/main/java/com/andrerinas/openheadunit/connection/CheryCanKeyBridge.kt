@@ -9,6 +9,7 @@ import android.os.IBinder
 import android.os.Parcel
 import android.os.SystemClock
 import android.view.KeyEvent
+import com.andrerinas.openheadunit.carlife.CarLifeManager
 import com.andrerinas.openheadunit.utils.AppLog
 import com.andrerinas.openheadunit.utils.Settings
 import kotlinx.coroutines.CoroutineScope
@@ -103,15 +104,33 @@ class CheryCanKeyBridge(
             android.provider.Settings.Global.putInt(appContext.contentResolver, TENCT_IOT_BYPASS, 0)
         }.onFailure { AppLog.v("CheryCan: 清理残留放行位失败（缺 WRITE_SECURE_SETTINGS）") }
         scope.launch { bridge.state.collect { refresh() } }
+        // ★ 2026-12-18：CarLife+ 会话同样驱动本桥。这台车（Chery wecarflow）的方控键根本
+        //   不进 Android 输入/媒体键体系（HardKeyServiceImpl 直接消费 CAN 信号），
+        //   QPlay 唯一可用通道就是本 CAN 桥；只认 ICCOA 会话时，CarLife+ 投屏期间
+        //   方控键无人接收。按键仍走 CommManager.sendKey(src=can-551)，它检测到
+        //   CarLife+ 会话活跃时自动转发到手机端 sendHardKey。
+        scope.launch { CarLifeManager.state.collect { refresh() } }
+        // ★ 2026-12-18：CarLife+ 会话同样驱动本桥。这台车（Chery wecarflow）的方控键根本
+        //   不进 Android 输入/媒体键体系（HardKeyServiceImpl 直接消费 CAN 信号），
+        //   QPlay 唯一可用通道就是本 CAN 桥；只认 ICCOA 会话时，CarLife+ 投屏期间
+        //   方控键无人接收。按键仍走 CommManager.sendKey(src=can-551)，它检测到
+        //   CarLife+ 会话活跃时自动转发到手机端 sendHardKey。
+        scope.launch { CarLifeManager.state.collect { refresh() } }
     }
 
-    /** 按当前条件（投屏在线 && 设置开关）绑定或解绑。幂等，设置页保存后也会调用。 */
+    /** 按当前条件（CarLink 或 CarLife+ 任一会话在线 && 设置开关）绑定。幂等，设置页保存后也会调用。 */
     fun refresh() {
-        val want = bridge.isSessionUp && settings.steeringWheelMediaKeys
+        val carLifeUp = runCatching { CarLifeManager.isSessionActive() }.getOrDefault(false)
+        val want = (bridge.isSessionUp || carLifeUp) && settings.steeringWheelMediaKeys
         if (want && !bound) {
             start()
-        } else if (!want && bound) {
-            stop()
+        }
+        // ★ 2026-12-18：不再因会话断开而解绑。实车实锤：CAN 服务侧会保留旧 listener 的
+        //   binder 强引用，反复解绑/重绑后同一次按键会被多个 listener 重复投递（双线程
+        //   同毫秒双投递），播放/暂停的交替逻辑被翻转偶数次而失效。改为进程生命周期内
+        //   只绑定一次；无会话时按键是否转发由 CommManager.sendKey 的会话门把关。
+        if (!want) {
+            AppLog.i("CheryCan: 无会话，保持绑定（避免重复投递），转发由下游门把关")
         }
         updateBypassFlag()
     }
@@ -287,6 +306,20 @@ class CheryCanKeyBridge(
         val keyState = (values[1] as? Int) ?: return
         if (keyState != CAN_KEY_STATE_DOWN && keyState != CAN_KEY_STATE_UP) return
 
+        // ★ 2026-12-18 CAN 消抖：实车实测同一物理按压会抖出多对 down/up（间隔 160~430ms），
+        //   且每对 down 的 downTime 不同，KeyDebouncePolicy 的身份判定会误效为独立按压、
+        //   600ms 媒体窗口被绕过，导致播放/暂停交替逻辑被翻转偶数次而互相抵消。
+        //   在 CAN 层把窗口内的重复 down 整对丢弃，一次物理按压 = 一条转发。
+        if (keyState == CAN_KEY_STATE_DOWN) {
+            val now = SystemClock.uptimeMillis()
+            val last = lastCanKeyDownAt[canKey] ?: 0L
+            if (now - last < CAN_KEY_DEBOUNCE_MS) {
+                AppLog.i("CheryCan: canKey=$canKey 在 ${now - last}ms 内重复 down，视为抖动丢弃")
+                return
+            }
+            lastCanKeyDownAt[canKey] = now
+        }
+
         // 侦听留痕（2026-12-13 用户要求）：不论映不映射得上，都把原始 CAN 键值记下来，
         // 供「方向盘按键」页显示 —— 别的奇瑞车型键码不同时，车主照着填即可。
         if (keyState == CAN_KEY_STATE_DOWN) {
@@ -305,6 +338,11 @@ class CheryCanKeyBridge(
             return
         }
         AppLog.i("CheryCan: 方控 canKey=$canKey -> keyCode=$keyCode state=$keyState")
+        // ★ 2026-12-18：不再随会话解绑（防重复投递），设置开关改在这里把关。
+        if (!settings.steeringWheelMediaKeys) {
+            AppLog.v("CheryCan: 方控转发已关闭，不转发")
+            return
+        }
         commManager.sendKey(keyCode, isDown, downTime, "can-551")
     }
 
@@ -355,6 +393,9 @@ class CheryCanKeyBridge(
         scope.cancel()
     }
 
+    /** 最近一次按键的 down 时刻（uptimeMillis），供 CAN 消抖；0 = 未见。 */
+    private val lastCanKeyDownAt = java.util.concurrent.ConcurrentHashMap<Int, Long>()
+
     companion object {
         /**
          * 最近一次侦听到的方控 CAN 键值（2026-12-13）。
@@ -400,6 +441,9 @@ class CheryCanKeyBridge(
 
         const val CAN_KEY_STATE_DOWN = 1
         const val CAN_KEY_STATE_UP = 0
+
+        /** CAN 按键消抖窗口：与 KeyDebouncePolicy.MEDIA_WINDOW_MS 同口径。 */
+        const val CAN_KEY_DEBOUNCE_MS = 600L
 
         const val TENCT_IOT_BYPASS = "setting_global_fullscreen_tencentiot"
     }

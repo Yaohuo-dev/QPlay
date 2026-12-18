@@ -498,6 +498,14 @@ class IcocaBridge(context: Context) : IccoaManager.Listener {
                 pinCode = null,
             )
         }
+        if (!started) {
+            // reinitForResolution()/reinitForOrientation() 会 deInit SDK 并置 started=false。
+            // 此时「连接」必须重新走 start()（buildConfig + init），只调 manager.resumeLink()
+            // 会永远卡在 SDK 尚未就绪，直到杀进程。
+            AppLog.i("ICCOA: connect() — SDK was released for rebuild; start() with fresh init")
+            start()
+            return true
+        }
         if (!manager.resumeLink()) {
             AppLog.w("ICCOA: connect() refused — SDK not ready")
             // 没恢复成：回到「已断开」，让主屏继续给「连接」按钮，别停在假的「广播中」。

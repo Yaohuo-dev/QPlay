@@ -2600,7 +2600,16 @@ public class IccoaManager {
      */
     public boolean resumeLink() {
         if (paused) log("=== 手动连接：恢复广播 ===");
-        if (!sdkReady || adapter == null) {
+        if (adapter == null) {
+            // 改分辨率/方向时 reinitFor*() 会 stop()+deinitAdapter()：
+            // adapter=null、sdkInitialized=false、sdkReady=false，本意是“下一次 start() 完整重 init”。
+            // 但主页「连接」走的是 resumeLink() 而不是 start()，以前在这里直接返回 false，
+            // 导致切完画质后永远提示「连接服务尚未就绪」，只能杀进程。这里显式走完整 start()。
+            log("=== 手动连接：SDK 已释放待重建 → 完整 start() 重新 init ===");
+            start();
+            return true;
+        }
+        if (!sdkReady) {
             log("✗ 恢复失败：SDK 尚未就绪（onInitSuccess 还没回来？）");
             return false;
         }

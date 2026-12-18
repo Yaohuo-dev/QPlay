@@ -1,6 +1,59 @@
 # QPlay 项目交接文档（给接手的 AI）
 
+## 2026-12-18（晚间）最新交接：方控全链路打通，蓝牙 + 互联双通道已实车验收
+
+> 当前 HEAD：`22eaf63`（v0.8.4 tag，已发版）；车机实测 IP `10.208.98.197:5555`（MENGBO S56_HQX 奇瑞，msmnile_gvmq，连不上先问用户）。手机：一加 15 / OPPO Car+ 车联。**本节取代本日午后旧的方控章节（其"手机侧根因"结论已过时）。**
+
+### 最终结论（用户已实车确认：蓝牙与互联通道方控均正常）
+
+**链路**：方向盘 → CAN 信号 551 → `CheryCanKeyBridge`（微车流 ROM 唯一真通道；`HardKeyServiceImpl` 在系统层直接消费 CAN 键，Android 输入/MediaSession 收不到）→ `CommManager.sendKey` → `CarLifePlusBridge.sendHardKey` → 0x68008 发手机。canKey 映射：163→上一首、165→下一首、28→播放暂停；114/115 未映射丢弃、33=空调开关刻意不转发。
+
+**播放/暂停的三个被否决方案（别再试）**：
+1. **0x18028 模块控制**（module=3 + IDLE/RUNNING）：前两次生效，第三次起手机端自动恢复音乐模块（0x10026 上报 3=0→3=1 每 ~100ms 振荡），净效果失效。另：我们的 0x10026 补偿逻辑 `askMdModulesOn()` 也会撤销暂停（已改为排除模块 3）。
+2. **85（KEYCODE_MEDIA_PLAY_PAUSE）透传**：手机端完全不处理（它是 Android 键值，不在 `CommonParams` 244-275 协议码表里），只会白耗重发窗口。
+3. **盲目交替 0x20/0x1F**（旧版）：0x20 偶发被丢后本地状态翻错 → 发反方向指令 → "暂停要按 3 次"。
+
+**最终方案（`CarLifePlusBridge.kt`）**：键码 85/79 一律按 `CarlifePlusLink.musicRunning`（0x10026 模块 3 上报的真值，忠实反映手机播放/暂停）选方向置位键 0x1F=播放 / 0x20=暂停；无上报才退回本地记忆。300ms 未确认即同键幂等重发（最多 3 发，300/650/650ms），置位语义多打不打反。实测手机对置位键 5~10ms 即回报生效，即按即切。
+
+**切歌**：87→0x10（SEEK_ADD 下一曲）、88→0xF（SEEK_SUB 上一曲），实车验证稳定。SELECTOR_NEXT/PREVIOUS(6/7) 实测是焦点导航不是切歌，MEDIA(9) 是进入键——都别用。
+
+**其他关键修复（均实车验证）**：
+- CAN 抖动：同一按压抖出多对 down/up，`CheryCanKeyBridge` 加 600ms 消抖（`CAN_KEY_DEBOUNCE_MS`）。
+- CAN listener 重复投递：CAN 服务侧保留旧 listener 强引用，反复解绑/重绑后一次按键多线程双投递；已改进程内只绑一次不再解绑，设置开关改在接收处把关。
+- CarLife+ "1 分钟断开"：车机 `init.ADP_MENGBO.rc` 周期重启内置 SD 读卡器（067b:2731），系统级 `USB_DEVICE_DETACHED` 被误当手机拔线；`AOAAccessoryReceiver.java` + `CarLifeProjectionActivity.kt` 两处加 AOA 过滤（只认 18d1:2d0x），读卡器重启无感、真拔线 4 秒内自动重连。
+- 有线插线自动连接、拔线自动断开回首页（c3c92b4 已推，本轮延续）。
+- 蓝牙通道：微车流 AVRCP 自带处理，QPlay 无需介入（测蓝牙方控前须退出投屏页，放行位 `setting_global_fullscreen_tencentiot` 已授 WRITE_SECURE_SETTINGS，投屏页可见期间置 1）。
+
+### 已知遗留
+
+- CarLife+ 投屏页"不拔线重开要点两三次才成功"（旧会话状态残留）：未修。
+- 车机 Android 9 H.264 解码器 fallback：待修。
+- 蓝牙通道播放暂停是本地交替逻辑（无 0x10026 反馈），可用但方向判断弱于互联通道；如需改进可复用 MediaSession PlaybackState。
+
+### 本地未提交改动（全部未 commit/push，用户未要求提交）
+
+| 文件 | 内容 |
+|---|---|
+| `CarLifePlusBridge.kt` | 0x68008 协议码映射（toCarLifeKeyCode）、播放暂停置位键方案（真值跟踪 + 幂等重发）、MediaSession setActive、AOA 拔线过滤联动 |
+| `CarlifePlusLink.kt` | `musicRunning`/`onMusicStateChange`（0x10026 模块 3 真值）、补偿逻辑排除模块 3、`sendModuleControl` 保留备查 |
+| `CheryCanKeyBridge.kt` | CAN 600ms 消抖、进程内单次绑定、refresh() 兼容 CarLife+ 会话、设置开关接收处把关 |
+| `CommManager.kt` | CarLife 分支接 KeyDebouncePolicy 去重、只在按下时发 |
+| `CarLifeProjectionActivity.kt` | USB 拔线 AOA 过滤、MediaSession、dispatchKeyEvent 转发、放行位联动 |
+| `AOAAccessoryReceiver.java` | AOA 设备过滤 + `isAoaAccessory` |
+| `IcocaBridge.kt` / `IccoaManager.java` | SDK 释放后完整 start() 重建（修切画质后"连接服务尚未就绪只能杀进程"） |
+| `ApReuseMaintenance.kt` / `ApServiceInjector.kt` | 调试键 `ap_channel_override` + 补偿窗口脱敏诊断日志 |
+| `README.md` / `README.en.md` / 两份 strings.xml | 深蓝捐助 4 处 + 本轮 CarLife 状态/特性/路线图更新（strings 仅捐助） |
+| 未跟踪 | `docs/有线协议调研-CarLife与亿连.md`、`.temp/`（不提交） |
+
+### 下一步建议
+
+1. 用户认可后 commit/push 这批改动，打 v0.8.5 tag 发版（CI 打 tag 触发，本机无 gh 用公开 API 查状态；v0.8.4 教训：先建 Release 再等 upload 步骤）。
+2. 手头遗留见"已知遗留"。
+
+---
+
 ## 2026-12-18 最新交接：CarLife 有线入口与公共 USB 状态机
+
 
 > 当前基线：`d709b25`，应用版本 `0.8.3 / 114`。本次为测试与 CI 交接，不创建发版标签，不覆盖既有 Release。
 

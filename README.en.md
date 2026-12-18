@@ -34,7 +34,7 @@ The home-screen order is **CarLink / CarLife / HiCar / CarPlay**, with only the 
 | Link | Phone side | Transport | Status |
 |------|------------|-----------|--------|
 | **CarLink** (ICCOA) | Xiaomi CarWith, OPPO Car+, vivo Jovi InCar, … | Wi-Fi Direct / car hotspot / USB | Stable |
-| **CarLife** | Baidu CarLife+, OPPO Car+, … | USB wired (AOA) | Experimental; negotiation verified, while first frame, audio and reconnect still require on-car validation |
+| **CarLife** | Baidu CarLife+, OPPO Car+, … | USB wired (AOA) | Verified on a real car (2026-12-18): video, audio, touch and steering-wheel keys all work; still an experimental entry, device compatibility list growing |
 | **HiCar** | Huawei / Honor phones | Wireless (car hotspot / local hotspot) / USB | Wireless validated on a Mate 60 Pro (HarmonyOS 4.2); USB experimental |
 | **CarPlay** | iPhone | Wireless (Wi-Fi Direct + AirPlay + MFi / reuse car hotspot) / USB | Experimental, wireless handshake still being tuned |
 
@@ -69,10 +69,11 @@ All four links are mutually exclusive: only one session may own USB / the radio 
 - The car-hotspot mode suits phones that join it automatically after pairing. You turn the hotspot on in the car's system settings; QPlay only passes the hotspot name/password to the phone. Enter both under Connection setup (saved on confirm). A mismatch shows "incorrect password" on the phone; leaving them empty means the phone cannot join automatically.
 - USB is the most stable and lowest-latency path: plug in to connect, unplug to return to standby.
 
-### CarLife (experimental USB wired entry, restored 2026-12-18)
+### CarLife (USB wired, verified on car 2026-12-18)
 
-- The entry sits next to CarLink and always uses USB AOA; the wireless entry is not exposed in this round.
-- CarLife+ authentication, encryption and video-format negotiation are supported by two-device logs. Historical builds have rendered a picture, but the current build still needs on-car validation for first frame, audio, replugging and device compatibility.
+- The entry sits next to CarLink and always uses USB AOA; plugging in auto-connects and enters projection, unplugging disconnects back to the home screen.
+- Video, audio (music / TTS / voice assistant channels) and reverse touch are verified on a real car; steering-wheel track skip and play/pause work inside the projection page.
+- Steering-wheel keys are sent as CarLife 0x68008 protocol codes, with the play direction driven by the phone-reported 0x10026 music state and an idempotent resend as fallback.
 - The shared USB path now waits for permission, restarts scanning after approval, resets state on unplug and keeps protocols isolated. With USB plug auto-launch disabled, background plugging no longer triggers a permission dialog; this has been verified on the Redmi test device.
 
 Usage and acceptance checklist: [docs/CarLife连接说明.md](docs/CarLife连接说明.md) (Chinese).
@@ -118,7 +119,7 @@ Using an Android phone or tablet as the head unit works the same way. **A minima
 - HiCar QR code and PIN embedded in the home panel; car hotspot, band and head-unit Bluetooth address live under Settings → HiCar and persist.
 - CarPlay can reuse the car hotspot, so older head units without Wi-Fi Direct can still connect an iPhone.
 - 2K / 1080p and 30 / 60 fps quick toggles.
-- Reverse touch (UIBC), steering-wheel key forwarding, audio playback with a jitter buffer.
+- Reverse touch (UIBC), steering-wheel key forwarding, audio playback with a jitter buffer; for CAN-based steering wheels (e.g. Chery "wecarflow" ROMs) a CAN bridge forwards keys even when the system consumes them before Android.
 - Car hotspot and Wi-Fi Direct are strictly exclusive: AP mode never issues any Wi-Fi Direct action.
 - Rotation follows the negotiated canvas: portrait stays portrait, landscape stays landscape, no stretching; rotating restarts the session so the phone re-encodes.
 - Auto pairing code, re-advertise watchdog, session arbitration, AOA residue hint.
@@ -155,7 +156,7 @@ Outputs land in `source/app/build/outputs/apk/github/{debug,release}/`.
 
 ## Roadmap
 
-- CarLife USB first frame, audio, replug recovery and vehicle compatibility.
+- More CarLife wired vehicle compatibility.
 - CarPlay wireless + wired working on real hardware.
 - HiCar USB wired validation and stability work.
 - Minimal phone-side companion app for Android phones without a native car link.
@@ -183,5 +184,6 @@ If QPlay helped you, you can support it from the About screen. Every donor's nam
 
 <!-- Donations: append as - name (date) -->
 - 姜健 (2026-12-09)
+- 深蓝 (2026-12-18, 30 元)
 
 > AI生成
