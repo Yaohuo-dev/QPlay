@@ -85,3 +85,5 @@ source/app/stubs/*.jar.before-*
 .samples/
 
 .release-tmp/
+
+.temp/
