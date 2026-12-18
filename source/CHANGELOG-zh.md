@@ -1,3 +1,11 @@
+# QPlay 0.8.4（iCAR03 fork）· 2026-12-18
+
+- **恢复 CarLife+ USB 有线入口**：启动页新增 CarLife+ 独立 Tab（顺序 CarLink / CarLife+ / HiCar / CarPlay），固定 USB AOA 有线。投屏分辨率由手机 CarLife+ 组件控制，音频传输通道也在该组件内。OPPO 手机需到应用商店下载百度 CarLife+ 组件才可使用。
+- **CarLife+ AOA 身份修复**：从 CarLink 切到 CarLife+ 时，配件身份是 CarLink 写入的，手机端不会启动 CarLife 服务。检测到身份不是自己的时自动 re-arm（SEND_IDENT + START_ACCESSORY）写入 CarLife 身份，修复 mArmedSerial 重置导致的死循环。
+- **CarLife+ 方控转发**：投屏页创建 MediaSession 接管方向盘媒体键，通过 CarLife+ TOUCH 通道（0x68008）转发到手机端。
+- **有线自动连接**：选 CarLife+ 后插线即自动连接，连接成功自动打开投屏页。拔线立即断开回首页，不停在「正在连接」界面。
+- **拔线即时断开**：投屏页监听 USB detach，拔线后 CarLifeManager.disconnect() + 回首页。
+
 # QPlay 0.8.3（iCAR03 fork）· 2026-12-17
 
 - **修复 Android 9 车机 CarPlay 必崩（P2pStateListener 缺失）**：实测 MENGBO S56_HQX（Android 9 / arm64 / 0.8.1）启动 CarPlay 三连崩，栈为 NoClassDefFoundError: WifiP2pManager$P2pStateListener。建组前的 P2P 状态探针（logP2pState）用了隐藏 API requestP2pState，其监听器接口在部分 ROM 上不存在，仅有 @RequiresApi(Q) 编译期标注、没有运行时门禁。现改为运行时 SDK 门禁 + runCatching 兜底：纯诊断用途，失败只降级为诊断日志，不再阻断 CarPlay 建组。
